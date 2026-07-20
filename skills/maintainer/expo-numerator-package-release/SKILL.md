@@ -22,6 +22,9 @@ hardening gates.
   consumers.
 - Publishing should go through centralized release gates. Do not bypass
   `prepublishOnly`, `release:check`, or the GitHub publish workflow.
+- npm publishing must use the `Madraka/expo-numerator` GitHub Actions trusted
+  publisher bound to `publish.yml`. Keep `id-token: write`, npm 11.5.1+, and
+  provenance enabled; do not add `NPM_TOKEN` or `NODE_AUTH_TOKEN`.
 - Version updates must keep `package.json`, `package-lock.json`, changelog, tag,
   and npm tarball contents synchronized.
 - CI should fail closed when package contents or public API drift.

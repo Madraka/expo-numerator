@@ -93,7 +93,10 @@ npm pack --dry-run
 - `Publish` runs only for tags matching `v*.*.*`. The tag must match
   `package.json` as `v${version}` because `release:check` reads
   `GITHUB_REF_NAME`. It runs the full release gate, creates a tarball, publishes
-  to npm with provenance, and creates a GitHub Release with the tarball asset.
+  to npm through OIDC Trusted Publishing with provenance, and creates a GitHub
+  Release with the tarball asset.
+- The publish job installs npm 11.5.1 or newer because npm Trusted Publishing
+  requires npm 11.5.1+ and Node.js 22.14.0+.
 
 ## Version and Publish Procedure
 
@@ -106,13 +109,19 @@ npm pack --dry-run
 7. Create and push the matching tag, for example `git tag v0.1.1 && git push origin v0.1.1`.
 8. Confirm the `Publish` workflow completes and the npm/GitHub release artifacts match.
 
-Required repository secret for token-based npm publishing:
+Required npm Trusted Publisher configuration:
 
-- `NPM_TOKEN`: npm automation token with publish access for `expo-numerator`.
+- Provider: GitHub Actions.
+- Organization or user: `Madraka`.
+- Repository: `expo-numerator`.
+- Workflow filename: `publish.yml`.
+- Environment: unset.
+- Allowed action: `npm publish`.
 
-If npm Trusted Publishing is configured for this repository, the publish step
-can remove `NODE_AUTH_TOKEN` and rely on the workflow OIDC identity plus
-`--provenance`.
+The workflow must keep `id-token: write` and must not set `NPM_TOKEN` or
+`NODE_AUTH_TOKEN`. After the trusted publisher is configured, set npm publishing
+access to require two-factor authentication and disallow tokens, revoke obsolete
+npm write tokens, and remove any obsolete `NPM_TOKEN` GitHub Actions secret.
 
 ## Known Non-blocking Warnings
 

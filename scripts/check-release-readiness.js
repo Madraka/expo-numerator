@@ -48,6 +48,7 @@ function main() {
     ...checkLockfileVersion(),
     ...checkRequiredFiles(),
     ...checkPublicDocs(),
+    ...checkPublishWorkflow(),
     ...checkGitTagVersion(),
     ...checkTarballContents(),
   ];
@@ -99,6 +100,30 @@ function checkPackageMetadata() {
 
   if (packageJson.repository !== "https://github.com/Madraka/expo-numerator") {
     failures.push("repository metadata must point at Madraka/expo-numerator");
+  }
+
+  return failures;
+}
+
+function checkPublishWorkflow() {
+  const workflowPath = ".github/workflows/publish.yml";
+  const workflow = fs.readFileSync(path.join(repoRoot, workflowPath), "utf8");
+  const requiredFragments = [
+    "id-token: write",
+    "runs-on: ubuntu-latest",
+    "npm install --global npm@^11.5.1",
+    'npm publish "$TARBALL" --access public --provenance',
+  ];
+  const failures = requiredFragments
+    .filter((fragment) => !workflow.includes(fragment))
+    .map((fragment) => `${workflowPath} is missing Trusted Publishing contract: ${fragment}`);
+
+  for (const forbiddenFragment of ["NPM_TOKEN", "NODE_AUTH_TOKEN"]) {
+    if (workflow.includes(forbiddenFragment)) {
+      failures.push(
+        `${workflowPath} must not use token authentication: ${forbiddenFragment}`,
+      );
+    }
   }
 
   return failures;
