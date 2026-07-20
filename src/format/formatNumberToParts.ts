@@ -26,7 +26,7 @@ export function formatNumberToParts(
   options: NumberFormatOptions = {},
 ): NumberFormatPart[] {
   const formatted = formatNumber(value, options);
-  const [mantissa, exponent] = formatted.split("E");
+  const [mantissa = "", exponent] = formatted.split("E");
   const parts = splitDecimalParts(mantissa, options);
 
   if (exponent === undefined) {

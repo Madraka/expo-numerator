@@ -149,7 +149,7 @@ function getLocaleRegion(locale: string): string | null {
   const parts = normalized.split("-");
 
   for (let index = parts.length - 1; index >= 1; index -= 1) {
-    const part = parts[index];
+    const part = parts[index]!;
 
     if (/^[A-Za-z]{2}$/.test(part) || /^\d{3}$/.test(part)) {
       return part.toUpperCase();

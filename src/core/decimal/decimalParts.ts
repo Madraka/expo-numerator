@@ -20,7 +20,7 @@ export function getDecimalParts(input: DecimalInput): DecimalParts {
 
   const magnitude =
     normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integer, fraction = ""] = magnitude.split(".");
+  const [integer = "0", fraction = ""] = magnitude.split(".");
 
   return {
     sign: normalized.sign,

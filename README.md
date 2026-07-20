@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/expo-numerator.svg)](https://www.npmjs.com/package/expo-numerator)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](docs/API.md)
-[![Expo SDK 55](https://img.shields.io/badge/Expo%20SDK-55-000020.svg)](docs/INTEGRATION.md)
+[![Expo SDK 57](https://img.shields.io/badge/Expo%20SDK-57-000020.svg)](docs/INTEGRATION.md)
 
 Production-grade numeric infrastructure for Expo and React Native.
 
@@ -115,7 +115,7 @@ import { createExpoNumerator } from "expo-numerator/expo";
 
 ## Status
 
-`0.1.3` includes Foundation+Core, locale, format, parse alpha APIs, phone APIs,
+`0.1.4` includes Foundation+Core, locale, format, parse alpha APIs, phone APIs,
 React Native input APIs, Expo integration helpers, generated locale data,
 global generated phone metadata, domain subpath exports, a valid Expo config
 plugin entry, package smoke checks, and release hardening.

@@ -149,7 +149,7 @@ function incrementMagnitude(
   let carry = 1;
 
   for (let index = digits.length - 1; index >= 0; index -= 1) {
-    const nextDigit = digits[index].charCodeAt(0) - 48 + carry;
+    const nextDigit = digits[index]!.charCodeAt(0) - 48 + carry;
 
     if (nextDigit === 10) {
       digits[index] = "0";
@@ -191,7 +191,7 @@ function getLastKeptDigit(integer: string, fraction: string): number {
     fraction.length > 0
       ? fraction[fraction.length - 1]
       : integer[integer.length - 1];
-  return digit.charCodeAt(0) - 48;
+  return digit!.charCodeAt(0) - 48;
 }
 
 function assertNever(value: never): never {

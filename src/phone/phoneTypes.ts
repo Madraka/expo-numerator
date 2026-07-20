@@ -176,10 +176,7 @@ export type GeneratedPhoneCountryMeta = {
   readonly availableFormats?: readonly GeneratedPhoneFormatPattern[];
   readonly nationalGroups: readonly number[];
   readonly nationalPrefixMode:
-    | "none"
-    | "leading-zero"
-    | "leading-eight"
-    | "nanp";
+    "none" | "leading-zero" | "leading-eight" | "nanp";
   readonly nonGeographic: boolean;
   readonly mainCountryForCode?: boolean;
 };

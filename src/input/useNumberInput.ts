@@ -30,6 +30,9 @@ export function useNumberInput(
 
   useEffect(() => {
     if (isControlled) {
+      // Preserve the public controlled-input contract: external option changes
+      // replace the complete editable state after React commits the new props.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState(createNumberInputState(options));
     }
   }, [

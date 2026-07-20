@@ -3,10 +3,7 @@ import type { UnitDisplay } from "../unit/unitMeta";
 
 export type UseGrouping = boolean | "auto" | "always" | "min2";
 export type NumberNotation =
-  | "standard"
-  | "compact"
-  | "scientific"
-  | "engineering";
+  "standard" | "compact" | "scientific" | "engineering";
 
 export type BaseFormatOptions = {
   locale?: string;

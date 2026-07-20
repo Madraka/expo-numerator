@@ -62,7 +62,7 @@ export function allocateMinorUnits(
       continue;
     }
 
-    allocated[share.index] += 1n;
+    allocated[share.index] = allocated[share.index]! + 1n;
     remainderUnits -= 1n;
   }
 

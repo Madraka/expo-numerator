@@ -3,11 +3,7 @@ import type { PhoneParseOptions, PhoneValue } from "./phoneTypes";
 export type PhoneVerificationChannel = "sms" | "whatsapp" | "voice";
 
 export type PhoneVerificationPurpose =
-  | "signIn"
-  | "signUp"
-  | "phoneChange"
-  | "mfa"
-  | "recovery";
+  "signIn" | "signUp" | "phoneChange" | "mfa" | "recovery";
 
 export type PhoneVerificationStatus =
   | "idle"
@@ -154,11 +150,7 @@ export type PhoneVerificationStartResponse = {
 
 export type PhoneVerificationCheckResponse = {
   readonly status:
-    | "verified"
-    | "invalid"
-    | "expired"
-    | "rateLimited"
-    | "failed";
+    "verified" | "invalid" | "expired" | "rateLimited" | "failed";
   readonly verifiedAt?: number;
   readonly attemptsRemaining?: number;
   readonly error?: PhoneVerificationError;

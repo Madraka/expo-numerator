@@ -213,7 +213,7 @@ function toScaledInteger(value: string): ScaledInteger {
 
   const magnitude =
     normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integer, fraction = ""] = magnitude.split(".");
+  const [integer = "0", fraction = ""] = magnitude.split(".");
   const digits = `${integer}${fraction}`.replace(/^0+/, "") || "0";
 
   return {
@@ -224,7 +224,7 @@ function toScaledInteger(value: string): ScaledInteger {
 }
 
 function parseRational(value: string): Rational {
-  const [numeratorText, denominatorText] = value.split("/");
+  const [numeratorText = "", denominatorText] = value.split("/");
 
   if (denominatorText === undefined) {
     return rationalFromDecimal(numeratorText);

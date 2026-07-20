@@ -54,7 +54,7 @@ function parseStrictDecimal(
     throwParseFailed(original, "Multiple decimal separators.");
   }
 
-  const [integerPart, fractionPart = ""] = decimalParts;
+  const [integerPart = "", fractionPart = ""] = decimalParts;
 
   if (integerPart.length === 0 || !isStrictInteger(integerPart, symbols)) {
     throwParseFailed(original, "Invalid integer part.");
@@ -112,7 +112,7 @@ function parseLooseDecimal(
     throwParseFailed(original, "Invalid separator layout.");
   }
 
-  const [rawInteger, rawFraction = ""] = parts;
+  const [rawInteger = "", rawFraction = ""] = parts;
   const integer = rawInteger.replace(COMMON_SEPARATOR_PATTERN, "");
 
   if (!/^\d+$/.test(integer)) {
@@ -169,7 +169,7 @@ function chooseLooseDecimalSeparator(
     return null;
   }
 
-  const winner = positions[0];
+  const winner = positions[0]!;
   const after = magnitude.length - winner.index - winner.separator.length;
   const before = winner.index;
   const separatorCount = countOccurrences(magnitude, winner.separator);

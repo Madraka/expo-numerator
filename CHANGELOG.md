@@ -10,6 +10,31 @@
 
 ### 💡 Others
 
+## 0.1.4 - 2026-07-20
+
+### 🛠 Breaking changes
+
+- Updated the native module and example baseline to Expo SDK 57 and React Native
+  0.86, including the Expo-required iOS and tvOS 16.4 deployment target.
+- Changed `expo-localization` from an automatically installed optional
+  dependency to an optional peer so Expo apps can install the SDK-compatible
+  version with `npx expo install expo-localization`.
+
+### 🎉 New features
+
+### 🐛 Bug fixes
+
+### 💡 Others
+
+- Migrated the example splash configuration to the `expo-splash-screen` config
+  plugin and enabled React Compiler after a 46/46 component health check.
+- Adopted the Expo SDK 57 TypeScript toolchain and its stricter unchecked-index
+  validation without weakening the shared compiler configuration.
+- Updated the example Metro boundary for SDK 57 production exports, added the
+  SDK-compatible `react-native-web`, and verified iOS, Android, and web bundles.
+- Kept the TypeScript Jest transform ahead of the broader Babel transform used
+  by `expo-module-scripts` 56 so the existing test suite remains executable.
+
 ## 0.1.3 - 2026-05-13
 
 ### 🛠 Breaking changes

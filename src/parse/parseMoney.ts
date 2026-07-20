@@ -38,7 +38,7 @@ function unwrapAccounting(text: string): { negative: boolean; inner: string } {
     return { negative: false, inner: text };
   }
 
-  return { negative: true, inner: match[1] };
+  return { negative: true, inner: match[1]! };
 }
 
 function removeCurrencyMarkers(

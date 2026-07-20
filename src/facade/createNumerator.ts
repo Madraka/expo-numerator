@@ -751,9 +751,7 @@ export function createNumerator(
 
 function withPhoneDefaults<
   TOptions extends
-    | PhoneInputOptions
-    | PhoneParseOptions
-    | PhoneVerificationStateOptions,
+    PhoneInputOptions | PhoneParseOptions | PhoneVerificationStateOptions,
 >(options: TOptions, locale: string): TOptions {
   return {
     ...options,

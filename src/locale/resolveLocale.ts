@@ -64,7 +64,13 @@ function canonicalizeLocale(locale: string): string {
   }
 
   try {
-    return Intl.getCanonicalLocales(trimmed)[0];
+    const canonical = Intl.getCanonicalLocales(trimmed)[0];
+
+    if (canonical === undefined) {
+      throw new NumeratorError("INVALID_LOCALE", { locale });
+    }
+
+    return canonical;
   } catch {
     throw new NumeratorError("INVALID_LOCALE", { locale });
   }

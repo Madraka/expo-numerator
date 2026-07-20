@@ -9,8 +9,8 @@ const config = getDefaultConfig(__dirname);
 // excludes the one from the parent folder when bundling.
 config.resolver.blockList = [
   ...Array.from(config.resolver.blockList ?? []),
-  new RegExp(path.resolve('..', 'node_modules', 'react')),
-  new RegExp(path.resolve('..', 'node_modules', 'react-native')),
+  new RegExp(path.resolve(__dirname, '..', 'node_modules', 'react')),
+  new RegExp(path.resolve(__dirname, '..', 'node_modules', 'react-native')),
 ];
 
 config.resolver.nodeModulesPaths = [
@@ -18,11 +18,9 @@ config.resolver.nodeModulesPaths = [
   path.resolve(__dirname, '../node_modules'),
 ];
 
-config.resolver.extraNodeModules = {
-  'expo-numerator': '..',
-};
-
-config.watchFolders = [path.resolve(__dirname, '..')];
+// The example consumes the package source from its parent directory through
+// tsconfig paths. Keep that source indexed during production exports.
+config.watchFolders = [path.resolve(__dirname, '../src')];
 
 config.transformer.getTransformOptions = async () => ({
   transform: {

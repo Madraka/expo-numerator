@@ -145,6 +145,11 @@ function applyAvailableFormat(
   }
 
   const firstGroup = match[1];
+
+  if (firstGroup === undefined) {
+    return formatted;
+  }
+
   const nationalPrefix = meta.nationalPrefix ?? "";
   const formattedFirstGroup = availableFormat.nationalPrefixFormattingRule
     .replace(/\$NP/g, nationalPrefix)

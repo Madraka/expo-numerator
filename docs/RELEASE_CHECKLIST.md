@@ -75,7 +75,7 @@ npm pack --dry-run
 - Example app TypeScript and Expo dependency checks must pass through package
   scripts so showcase regressions are caught by the same release gate. The root
   package check intentionally allows the package-level TypeScript-latest policy;
-  the Expo SDK 55 example app check stays strict.
+  the Expo SDK 57 example app check stays strict.
 - Release readiness must pass `npm run release:check`. It verifies package
   metadata, package-lock version sync, required release docs, optional tag
   version matching, and npm tarball contents.
@@ -85,8 +85,8 @@ npm pack --dry-run
 - `CI` runs on pull requests and pushes to `main`/`master`. It installs the root
   package with `npm ci`, installs the example app with `npm run example:install`,
   then runs lint, typecheck, Jest, and the full hardening gate.
-- GitHub workflows run on Node.js 22 LTS. This avoids the Node.js 20 EOL line
-  while staying inside Expo SDK 55's supported Node.js range.
+- GitHub workflows run on Node.js 22 LTS, satisfying Expo SDK 57 and React
+  Native 0.86's Node.js 22.13+ requirement.
 - `Release Candidate` is manually triggered with a `release_tag` input. It runs
   `npm run prepublishOnly`, emits machine-readable value/input/benchmark
   reports as artifacts, and performs an npm pack dry-run.
@@ -116,11 +116,8 @@ can remove `NODE_AUTH_TOKEN` and rely on the workflow OIDC identity plus
 
 ## Known Non-blocking Warnings
 
-- `ts-jest` currently warns that TypeScript 6.0.3 is outside its tested version
-  range. The suite still passes.
-- Expo SDK 55 currently recommends TypeScript `~5.9.2`; the root package uses
-  TypeScript latest for library build validation, while the example app remains
-  on the SDK-compatible TypeScript range.
+- Expo SDK 57 uses the TypeScript 6.0 compatibility line in both the root
+  package and the example app.
 - Expo dependency checks can occasionally fail with a transient JSON fetch
   error. Re-run the same command; the dependency result must still end as
   `{"dependencies":[],"upToDate":true}`.

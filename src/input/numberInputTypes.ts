@@ -11,9 +11,7 @@ export type TextSelection = {
 export type NumberInputMode = "decimal" | "money" | "percent" | "unit";
 export type NumberInputCaretBehavior = "preserve" | "end";
 export type NumberInputEntryStrategy =
-  | "standard"
-  | "minorUnits"
-  | "integerMajor";
+  "standard" | "minorUnits" | "integerMajor";
 
 export type NumberInputExternalValue = DecimalInput | NumericValue;
 

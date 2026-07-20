@@ -46,8 +46,15 @@ numerator.localization.locale;
 numerator.getNumberSeparators();
 ```
 
-`expo-localization` is optional. If native localization is unavailable, the
-package falls back without crashing the JS core.
+`expo-localization` is an optional peer. Install the SDK-compatible version when
+the app should use it:
+
+```sh
+npx expo install expo-localization
+```
+
+If native localization is unavailable, the package falls back without crashing
+the JS core.
 
 ## React Native Input
 

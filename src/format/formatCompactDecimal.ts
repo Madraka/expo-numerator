@@ -130,7 +130,7 @@ function isAbsoluteOne(value: string): boolean {
 
 function getMagnitudeExponent(value: string): number {
   const magnitude = value.startsWith("-") ? value.slice(1) : value;
-  const [integer, fraction = ""] = magnitude.split(".");
+  const [integer = "0", fraction = ""] = magnitude.split(".");
 
   if (integer !== "0") {
     return integer.length - 1;
@@ -149,6 +149,6 @@ function getIntegerDigitCount(value: DecimalInput): number {
   const normalized = normalizeDecimal(value);
   const magnitude =
     normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integer] = magnitude.split(".");
+  const [integer = "0"] = magnitude.split(".");
   return integer.length;
 }

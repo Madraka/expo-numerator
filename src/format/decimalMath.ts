@@ -14,7 +14,7 @@ export function multiplyDecimalByPowerOfTen(
   const signPrefix = normalized.sign === -1 ? "-" : "";
   const magnitude =
     normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integer, fraction = ""] = magnitude.split(".");
+  const [integer = "0", fraction = ""] = magnitude.split(".");
   const digits = `${integer}${fraction}`;
   const decimalIndex = integer.length + power;
 

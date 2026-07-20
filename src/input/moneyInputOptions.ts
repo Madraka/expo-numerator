@@ -2,10 +2,7 @@ import type { NumberInputOptions } from "./numberInputTypes";
 import { getCurrencyMeta } from "../money/currencyRegistry";
 
 export type MoneyInputEntryMode =
-  | "plain"
-  | "liveGroupedEndLocked"
-  | "minorUnits"
-  | "integerMajor";
+  "plain" | "liveGroupedEndLocked" | "minorUnits" | "integerMajor";
 
 export type MoneyInputOptions = Omit<
   NumberInputOptions,

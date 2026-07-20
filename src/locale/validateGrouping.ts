@@ -12,7 +12,7 @@ export function validateGrouping(
 ): boolean {
   const symbols = options.symbols ?? getLocaleSymbols(options.locale);
   const unsigned = stripSign(text, symbols);
-  const integerPart = unsigned.split(symbols.decimal)[0];
+  const integerPart = unsigned.split(symbols.decimal)[0] ?? "";
 
   if (integerPart.length === 0) {
     return false;
@@ -43,7 +43,7 @@ function validateGroupedInteger(
     return false;
   }
 
-  const lastGroup = groups[groups.length - 1];
+  const lastGroup = groups[groups.length - 1]!;
 
   if (lastGroup.length !== grouping.primary) {
     return false;
@@ -56,6 +56,6 @@ function validateGroupedInteger(
     return false;
   }
 
-  const firstGroup = groups[0];
+  const firstGroup = groups[0]!;
   return firstGroup.length >= 1 && firstGroup.length <= secondarySize;
 }

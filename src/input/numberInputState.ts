@@ -386,7 +386,7 @@ export function sanitizeNumberInputText(
   const characters = Array.from(normalized);
 
   for (let index = 0; index < characters.length; index += 1) {
-    const character = characters[index];
+    const character = characters[index]!;
 
     if (/\d/.test(character)) {
       output += character;
@@ -419,7 +419,7 @@ function getEditableDecimalSeparator(
   options: NumberInputOptions,
 ): string | null {
   const symbols = getLocaleSymbols({ locale: options.locale });
-  const character = characters[index];
+  const character = characters[index]!;
   const decimalSeparators = new Set([symbols.decimal, ".", ","]);
 
   if (!decimalSeparators.has(character)) {
@@ -488,7 +488,7 @@ function countAdjacentDigits(
     index >= 0 && index < characters.length;
     index += direction
   ) {
-    if (!/\d/.test(characters[index])) {
+    if (!/\d/.test(characters[index]!)) {
       break;
     }
 
@@ -685,7 +685,7 @@ function getFormattedEditingCaret(
   let seen = 0;
 
   for (let index = 0; index < formatted.length; index += 1) {
-    if (isEditableCharacter(formatted[index], options)) {
+    if (isEditableCharacter(formatted[index]!, options)) {
       seen += 1;
     }
 

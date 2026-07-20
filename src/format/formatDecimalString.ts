@@ -22,7 +22,7 @@ export function formatDecimalString(
   const symbols = getLocaleSymbols({ locale: options.locale });
   const magnitude =
     rounded.sign === -1 ? rounded.value.slice(1) : rounded.value;
-  const [rawInteger, rawFraction = ""] = magnitude.split(".");
+  const [rawInteger = "0", rawFraction = ""] = magnitude.split(".");
   const minimumFractionDigits = options.minimumFractionDigits ?? 0;
   const fraction = rawFraction.padEnd(minimumFractionDigits, "0");
   const visibleFraction = shouldStripFraction(fraction, options)

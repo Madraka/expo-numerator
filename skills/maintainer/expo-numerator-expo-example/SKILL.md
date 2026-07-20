@@ -2,17 +2,17 @@
 
 ## Audience
 
-Maintainers changing the Expo SDK 55 example app, Expo Router showcase pages, or
+Maintainers changing the Expo SDK 57 example app, Expo Router showcase pages, or
 manual test-center flows.
 
 ## When To Use
 
-Use this skill for the example app, Expo SDK 55 compatibility, Expo Router
+Use this skill for the example app, Expo SDK 57 compatibility, Expo Router
 routes, safe area layout, showcase pages, manual test labs, and app-facing UX.
 
 ## Architecture Rules
 
-- Keep the example app on the Expo SDK 55 compatibility line and let
+- Keep the example app on the Expo SDK 57 compatibility line and let
   `example:expo-check` stay strict.
 - Use Expo Router page files for showcase areas. Keep route-level demos small
   enough that behavior is easy to test.

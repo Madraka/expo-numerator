@@ -373,7 +373,7 @@ function getFormattedPhoneEditingCaret(
   let seen = 0;
 
   for (let index = 0; index < formatted.length; index += 1) {
-    if (/\d/.test(formatted[index])) {
+    if (/\d/.test(formatted[index]!)) {
       seen += 1;
     }
 

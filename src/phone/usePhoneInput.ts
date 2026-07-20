@@ -40,6 +40,9 @@ export function usePhoneInput(
         pendingFormattedSelection,
         pendingSelectionTimer,
       );
+      // Preserve the public controlled-input contract and clear any native
+      // selection repair before applying the newly committed external value.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
       setState(createPhoneInputState(options));
     }
   }, [isControlled, options.value]);

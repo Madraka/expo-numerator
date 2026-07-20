@@ -1,6 +1,6 @@
 # expo-numerator Example
 
-This Expo SDK 55 app is the runnable showcase and manual test center for
+This Expo SDK 57 app is the runnable showcase and manual test center for
 `expo-numerator`. It demonstrates the public package APIs through Expo Router
 pages for exact values, money, units, locale data, formatting, parsing, typed
 errors, phone input/OTP contracts, React Native input behavior, Expo
@@ -110,7 +110,7 @@ npm run hardening
 
 ## Maintenance Notes
 
-- Keep the app on Expo SDK 55 and strict Expo dependency checks.
+- Keep the app on Expo SDK 57 and strict Expo dependency checks.
 - Keep route-level demos focused, interactive, and backed by real package APIs.
 - Add stable `testID` selectors for important showcase scenarios.
 - If an example changes public usage, update the consumer docs in `docs/`.

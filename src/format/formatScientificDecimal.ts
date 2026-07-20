@@ -46,7 +46,7 @@ function toScientificParts(
 
   const magnitude =
     normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integerPart, fractionPart = ""] = magnitude.split(".");
+  const [integerPart = "0", fractionPart = ""] = magnitude.split(".");
   const allDigits = `${integerPart}${fractionPart}`;
   const firstNonZeroIndex = allDigits.search(/[1-9]/);
   const scientificExponent = integerPart.length - firstNonZeroIndex - 1;
@@ -103,7 +103,7 @@ function getCoefficientIntegerDigitCount(value: DecimalInput): number {
 
   const magnitude =
     normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integer] = magnitude.split(".");
+  const [integer = "0"] = magnitude.split(".");
 
   return integer.length;
 }

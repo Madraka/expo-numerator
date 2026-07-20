@@ -23,7 +23,7 @@ release artifacts.
   stable.
 - Keep tests, smoke scripts, docs, and showcase selectors aligned with any
   public capability.
-- Do not weaken hardening, Expo SDK 55 checks, TypeScript policy checks,
+- Do not weaken hardening, Expo SDK 57 checks, TypeScript policy checks,
   tarball checks, benchmark budgets, or release gates to land a change.
 - Update consumer guidance separately when a maintainer change alters public
   usage.

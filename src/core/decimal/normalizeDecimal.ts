@@ -31,7 +31,7 @@ export function normalizeDecimal(
     throw new NumeratorError("INVALID_DECIMAL", { value: raw });
   }
 
-  const [, signToken, integerToken, fractionToken] = match;
+  const [, signToken, integerToken = "0", fractionToken] = match;
   const integer = integerToken.replace(/^0+(?=\d)/, "");
   const fraction = fractionToken ?? "";
   const isZero =
