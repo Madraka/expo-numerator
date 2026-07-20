@@ -24,6 +24,10 @@
 
 ### 🐛 Bug fixes
 
+- Fixed clean CI and Git dependency installs by making the npm `prepare`
+  lifecycle build the package before generated ESM and CommonJS entrypoints are
+  required.
+
 ### 💡 Others
 
 - Migrated the example splash configuration to the `expo-splash-screen` config
