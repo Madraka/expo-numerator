@@ -18,6 +18,8 @@ skills/
     expo-numerator-locale-format-parse/
     expo-numerator-unit/
     expo-numerator-phone/
+    expo-numerator-payment-card/
+    expo-numerator-iban/
     expo-numerator-expo-example/
     expo-numerator-package-release/
 ```
@@ -36,6 +38,8 @@ skills/
    - `skills/maintainer/expo-numerator-locale-format-parse/SKILL.md`
    - `skills/maintainer/expo-numerator-unit/SKILL.md`
    - `skills/maintainer/expo-numerator-phone/SKILL.md`
+   - `skills/maintainer/expo-numerator-payment-card/SKILL.md`
+   - `skills/maintainer/expo-numerator-iban/SKILL.md`
    - `skills/maintainer/expo-numerator-expo-example/SKILL.md`
    - `skills/maintainer/expo-numerator-package-release/SKILL.md`
 

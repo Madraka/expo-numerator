@@ -22,6 +22,8 @@ export default function RootLayout() {
         <Stack.Screen name="parse" options={{ title: "Parse" }} />
         <Stack.Screen name="errors" options={{ title: "Errors" }} />
         <Stack.Screen name="input" options={{ title: "Input Lab" }} />
+        <Stack.Screen name="payment-card" options={{ title: "Payment Card" }} />
+        <Stack.Screen name="iban" options={{ title: "IBAN" }} />
         <Stack.Screen name="phone" options={{ title: "Phone" }} />
         <Stack.Screen
           name="phone-country-picker"

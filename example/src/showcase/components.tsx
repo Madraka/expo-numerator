@@ -30,6 +30,8 @@ export function PageScaffold(props: {
         styles.pageContent,
         { paddingBottom: Math.max(insets.bottom, 16) + 24 },
       ]}
+      keyboardDismissMode="on-drag"
+      keyboardShouldPersistTaps="handled"
       style={styles.page}
       testID={`expo-numerator-screen-${props.pageId}`}
     >

@@ -13,6 +13,8 @@ const requiredDocs = [
   "docs/ERROR_CONTRACT.md",
   "docs/CURRENCY_REGISTRY.md",
   "docs/INPUT_ACCEPTANCE.md",
+  "docs/PAYMENT_CARD_SECURITY.md",
+  "docs/IBAN.md",
   "docs/ROADMAP.md",
 ];
 const requiredReadmeLinks = [
@@ -23,6 +25,8 @@ const requiredReadmeLinks = [
   "docs/ERROR_CONTRACT.md",
   "docs/CURRENCY_REGISTRY.md",
   "docs/INPUT_ACCEPTANCE.md",
+  "docs/PAYMENT_CARD_SECURITY.md",
+  "docs/IBAN.md",
   "docs/ROADMAP.md",
   "docs/RELEASE_CHECKLIST.md",
   "skills/README.md",
@@ -37,6 +41,8 @@ const publicSubpaths = [
   "expo-numerator/unit",
   "expo-numerator/phone",
   "expo-numerator/input",
+  "expo-numerator/payment-card",
+  "expo-numerator/iban",
   "expo-numerator/expo",
 ];
 const consumerDocs = [
@@ -45,6 +51,8 @@ const consumerDocs = [
   "docs/API.md",
   "docs/USAGE.md",
   "docs/INTEGRATION.md",
+  "docs/PAYMENT_CARD_SECURITY.md",
+  "docs/IBAN.md",
 ];
 
 function main() {
@@ -54,6 +62,8 @@ function main() {
     ...checkDocsIndex(),
     ...checkApiReference(),
     ...checkConsumerDocs(),
+    ...checkPaymentCardSecurity(),
+    ...checkIbanDocs(),
     ...checkPrivateDocsPolicy(),
   ];
 
@@ -72,12 +82,20 @@ function checkPrivateDocsPolicy() {
     "docs/private/PHASE_PLAN.md",
   ];
 
-  for (const file of ["README.md", "docs/README.md", "docs/API.md", "docs/USAGE.md", "docs/INTEGRATION.md"]) {
+  for (const file of [
+    "README.md",
+    "docs/README.md",
+    "docs/API.md",
+    "docs/USAGE.md",
+    "docs/INTEGRATION.md",
+  ]) {
     const body = read(file);
 
     for (const forbidden of forbiddenPublicDocs) {
       if (body.includes(forbidden)) {
-        failures.push(`${file} must not link private planning file ${forbidden}`);
+        failures.push(
+          `${file} must not link private planning file ${forbidden}`
+        );
       }
     }
   }
@@ -148,6 +166,46 @@ function checkConsumerDocs() {
   }
 
   return failures;
+}
+
+function checkPaymentCardSecurity() {
+  const security = read("docs/PAYMENT_CARD_SECURITY.md");
+  const required = [
+    "does not make an application PCI compliant",
+    "provider-owned native field",
+    "must not be stored",
+    "readSensitiveDetails",
+    "expo-screen-capture",
+    "JavaScript strings cannot be cryptographically zeroized",
+    "stable width or flex basis",
+    "extracted full-screen editing disabled",
+  ];
+
+  return required
+    .filter((fragment) => !security.includes(fragment))
+    .map(
+      (fragment) =>
+        `docs/PAYMENT_CARD_SECURITY.md must include security contract: ${fragment}`
+    );
+}
+
+function checkIbanDocs() {
+  const iban = read("docs/IBAN.md");
+  const required = [
+    "SWIFT ISO 13616 IBAN Registry",
+    "Release 102",
+    "MOD 97-10",
+    "does not verify that an account exists",
+    "expo-numerator/iban",
+    "npm run iban:registry",
+  ];
+
+  return required
+    .filter((fragment) => !iban.includes(fragment))
+    .map(
+      (fragment) =>
+        `docs/IBAN.md must include IBAN contract: ${fragment}`
+    );
 }
 
 function read(file) {

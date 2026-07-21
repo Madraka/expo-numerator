@@ -11,8 +11,8 @@
 Production-grade numeric infrastructure for Expo and React Native.
 
 `expo-numerator` provides string-first decimal, money, percent, unit, phone,
-formatting, parsing, and React Native input APIs without silent floating-point
-precision loss.
+IBAN, payment-card display/entry, formatting, parsing, and React Native input APIs
+without silent floating-point precision loss.
 
 ## Install
 
@@ -50,11 +50,15 @@ Use domain subpaths when a bundle only needs one surface:
 import { formatMoney } from "expo-numerator/format";
 import { money, toMinorUnits } from "expo-numerator/money";
 import { MoneyInput } from "expo-numerator/input";
+import { formatPaymentCardSummary } from "expo-numerator/payment-card";
+import { parseIban } from "expo-numerator/iban";
 import { parsePhone } from "expo-numerator/phone";
 
 formatMoney(money("1234.56", "TRY"), { locale: "tr-TR" });
 toMinorUnits("12.34", "USD"); // 1234n
 parsePhone("+905012345678").region; // "TR"
+formatPaymentCardSummary({ brand: "Visa", last4: "4242" });
+parseIban("TR33 0006 1005 1978 6457 8413 26").countryCode; // "TR"
 ```
 
 For React Native money input, start with the ready-made component:
@@ -72,6 +76,32 @@ import { MoneyInput } from "expo-numerator";
 />;
 ```
 
+For card-on-file display and native entry, use the provider-neutral payment
+card subpath. Prefer provider-owned native fields for production collection;
+the custom input does not tokenize, charge, store card data, or make an app PCI
+compliant.
+
+```tsx
+import {
+  PaymentCardInput,
+  formatPaymentCardSummary,
+} from "expo-numerator/payment-card";
+
+formatPaymentCardSummary({ brand: "Visa", last4: "4242" });
+<PaymentCardInput />;
+```
+
+For international bank-account entry and safe display, use the registry-backed
+IBAN domain. Checksum success validates syntax only; it does not prove account
+existence or ownership.
+
+```tsx
+import { IbanInput, maskIban } from "expo-numerator/iban";
+
+maskIban("TR330006100519786457841326");
+<IbanInput maskOnBlur />;
+```
+
 ## Documentation
 
 The official consumer documentation lives in `docs/`:
@@ -83,6 +113,8 @@ The official consumer documentation lives in `docs/`:
 - [Error Contract](docs/ERROR_CONTRACT.md)
 - [Currency Registry](docs/CURRENCY_REGISTRY.md)
 - [Input Acceptance Matrix](docs/INPUT_ACCEPTANCE.md)
+- [Payment Card Security](docs/PAYMENT_CARD_SECURITY.md)
+- [IBAN](docs/IBAN.md)
 
 Maintainer and release documentation:
 
@@ -110,15 +142,17 @@ import { safeParseNumber } from "expo-numerator/parse";
 import { convertUnit } from "expo-numerator/unit";
 import { parsePhone } from "expo-numerator/phone";
 import { NumberInput } from "expo-numerator/input";
+import { PaymentCardInput } from "expo-numerator/payment-card";
+import { IbanInput } from "expo-numerator/iban";
 import { createExpoNumerator } from "expo-numerator/expo";
 ```
 
 ## Status
 
-`0.1.4` includes Foundation+Core, locale, format, parse alpha APIs, phone APIs,
-React Native input APIs, Expo integration helpers, generated locale data,
-global generated phone metadata, domain subpath exports, a valid Expo config
-plugin entry, package smoke checks, and release hardening.
+`0.1.6` adds provider-neutral payment-card entry and redacted display plus a
+registry-backed IBAN domain with parsing, masking, checksum validation,
+caret-safe native input, and dedicated release gates while preserving the
+existing numeric, phone, and Expo surfaces.
 
 ## Development
 

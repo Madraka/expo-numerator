@@ -20,16 +20,40 @@ const budgets = [
     maxBytes: 5_000,
   },
   {
+    label: "esm payment-card runtime",
+    directory: "esm/payment-card",
+    extension: ".mjs",
+    maxBytes: 42_000,
+  },
+  {
+    label: "cjs payment-card runtime",
+    directory: "cjs/payment-card",
+    extension: ".cjs",
+    maxBytes: 50_000,
+  },
+  {
+    label: "esm IBAN runtime",
+    directory: "esm/iban",
+    extension: ".mjs",
+    maxBytes: 34_000,
+  },
+  {
+    label: "cjs IBAN runtime",
+    directory: "cjs/iban",
+    extension: ".cjs",
+    maxBytes: 42_000,
+  },
+  {
     label: "esm runtime total",
     directory: "esm",
     extension: ".mjs",
-    maxBytes: 650_000,
+    maxBytes: 720_000,
   },
   {
     label: "cjs runtime total",
     directory: "cjs",
     extension: ".cjs",
-    maxBytes: 730_000,
+    maxBytes: 810_000,
   },
 ];
 

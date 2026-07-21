@@ -33,6 +33,10 @@ Codex starts from `AGENTS.md`; Claude starts from `CLAUDE.md`. Both should use
   conversion, and unit input profiles.
 - `skills/maintainer/expo-numerator-phone/SKILL.md`: E.164 phone values,
   phone metadata, validation, input, and country picker.
+- `skills/maintainer/expo-numerator-payment-card/SKILL.md`: native payment-card
+  entry, redaction, safe summaries, and security boundaries.
+- `skills/maintainer/expo-numerator-iban/SKILL.md`: SWIFT registry, IBAN
+  structure/checksum validation, safe display, and caret-aware native input.
 - `skills/maintainer/expo-numerator-expo-example/SKILL.md`: Expo SDK 57 example
   app, Expo Router showcase, safe area, and route-level demos.
 - `skills/maintainer/expo-numerator-package-release/SKILL.md`: package exports,

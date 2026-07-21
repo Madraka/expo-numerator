@@ -69,6 +69,14 @@ describe("public package surface", () => {
     expect(typeof numerator.UnitInput).toBe("object");
     expect(typeof numerator.PhoneInput).toBe("object");
     expect(typeof numerator.PhoneOtpInput).toBe("object");
+    expect(typeof numerator.PaymentCardInput).toBe("object");
+    expect(typeof numerator.IbanInput).toBe("object");
+    expect(numerator.parseIban("TR33 0006 1005 1978 6457 8413 26").iban).toBe(
+      "TR330006100519786457841326",
+    );
+    expect(
+      numerator.formatPaymentCardSummary({ brand: "Visa", last4: "4242" }),
+    ).toBe("Visa \u2066•••• 4242\u2069");
     expect(numerator.getRegisteredUnitCodes()).toContain("square-meter");
     expect(numerator.createNumberInputState({ initialValue: "1" }).text).toBe(
       "1",
@@ -143,6 +151,8 @@ describe("public package surface", () => {
       "unit",
       "phone",
       "input",
+      "payment-card",
+      "iban",
       "expo",
     ]) {
       const exportKey = `./${subpath}` as keyof typeof packageJson.exports;
@@ -176,6 +186,15 @@ describe("public package surface", () => {
     expect(packageJson.scripts["input:replay:report"]).toBe(
       "npm run --silent build >/dev/null && node scripts/input-replay-smoke.js --json",
     );
+    expect(packageJson.scripts["payment-card:replay:report"]).toBe(
+      "npm run --silent build >/dev/null && node scripts/payment-card-replay-smoke.js --json",
+    );
+    expect(packageJson.scripts["payment-card:security"]).toBe(
+      "npm run build && node scripts/check-payment-card-security.js",
+    );
+    expect(packageJson.scripts["iban:registry"]).toBe(
+      "npm run build && node scripts/check-iban-registry.js",
+    );
     expect(packageJson.scripts["report:contracts"]).toBe(
       "npm run build && node scripts/check-report-contracts.js",
     );
@@ -201,6 +220,15 @@ describe("public package surface", () => {
     );
     expect(packageJson.scripts.hardening).toContain(
       "node scripts/check-report-contracts.js",
+    );
+    expect(packageJson.scripts.hardening).toContain(
+      "node scripts/payment-card-replay-smoke.js",
+    );
+    expect(packageJson.scripts.hardening).toContain(
+      "node scripts/check-payment-card-security.js",
+    );
+    expect(packageJson.scripts.hardening).toContain(
+      "node scripts/check-iban-registry.js",
     );
   });
 });

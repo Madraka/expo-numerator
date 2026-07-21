@@ -16,6 +16,14 @@ const requiredSkills = [
   },
   { id: "expo-numerator-unit", path: "skills/maintainer/expo-numerator-unit/SKILL.md" },
   { id: "expo-numerator-phone", path: "skills/maintainer/expo-numerator-phone/SKILL.md" },
+  {
+    id: "expo-numerator-payment-card",
+    path: "skills/maintainer/expo-numerator-payment-card/SKILL.md",
+  },
+  {
+    id: "expo-numerator-iban",
+    path: "skills/maintainer/expo-numerator-iban/SKILL.md",
+  },
   { id: "expo-numerator-expo-example", path: "skills/maintainer/expo-numerator-expo-example/SKILL.md" },
   { id: "expo-numerator-package-release", path: "skills/maintainer/expo-numerator-package-release/SKILL.md" },
 ];

@@ -179,6 +179,8 @@ export type {
   UnitRegistration,
 } from "./unit/unitMeta";
 export * from "./phone/index";
+export * from "./payment-card/index";
+export * from "./iban/index";
 export {
   applyNumberInputEdit,
   applyNumberInputNativeTextChange,

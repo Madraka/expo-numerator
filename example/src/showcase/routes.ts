@@ -9,6 +9,8 @@ export type ShowcaseRoute =
   | "/parse"
   | "/errors"
   | "/input"
+  | "/payment-card"
+  | "/iban"
   | "/phone"
   | "/expo"
   | "/package"
@@ -81,6 +83,18 @@ export const showcasePages: ShowcasePage[] = [
     id: "input",
     title: "Input Lab",
     caption: "Caret and lifecycle",
+  },
+  {
+    href: "/payment-card",
+    id: "payment-card",
+    title: "Payment Card",
+    caption: "Native entry and redaction",
+  },
+  {
+    href: "/iban",
+    id: "iban",
+    title: "IBAN",
+    caption: "Bank account entry and checksum",
   },
   {
     href: "/phone",

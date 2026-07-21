@@ -36,6 +36,8 @@ function main() {
     smokeEsm(appRoot);
     smokeCjs(appRoot);
     smokeSubpaths(appRoot);
+    smokePaymentCard(appRoot);
+    smokeIban(appRoot);
     smokeConfigPlugin(appRoot);
     smokeBlockedInternals(appRoot);
     smokePackageMetadata(appRoot);
@@ -76,6 +78,14 @@ function smokeEsm(appRoot) {
       "--input-type=module",
       "--eval",
       "import { IntegerInput, MoneyInput, PercentInput, PhoneInput, PhoneOtpInput, UnitInput, addDecimal, allocateMinorUnits, allocateMoney, commitNumberInputState, convertUnit, convertUnitForLocale, convertUnitToBestFit, createIntegerInputOptions, createMoneyInputOptions, createNumberInputState, createNumerator, createPercentInputOptions, createPhoneVerificationCheckRequest, createPhoneVerificationResendRequest, divideDecimal, formatNumber, formatNumberToParts, formatPhone, formatUnit, formatUnitBestFit, formatUnitForLocale, getPhoneMetadataInfo, getUnitSystemForLocale, money, multiplyDecimal, parseNumber, parsePhone, parseUnit, safeParseNumber, subtractDecimal, unit } from 'expo-numerator'; const n = createNumerator({ locale: 'tr-TR' }); if (n.money.format('1234.56', 'TRY') !== '₺1.234,56') throw new Error('esm facade money failed'); if (n.input.money('TRY').locale !== 'tr-TR') throw new Error('esm facade input failed'); if (n.phone.parse('05012345678').e164 !== '+905012345678') throw new Error('esm facade phone failed'); if (getPhoneMetadataInfo().countryCount < 240 || n.phone.metadata().countryCount < 240 || getPhoneMetadataInfo('max').sizeHintBytes <= getPhoneMetadataInfo('mobile').sizeHintBytes) throw new Error('esm phone metadata failed'); if (typeof MoneyInput !== 'object' || typeof PercentInput !== 'object' || typeof IntegerInput !== 'object' || typeof UnitInput !== 'object' || typeof PhoneInput !== 'object' || typeof PhoneOtpInput !== 'object') throw new Error('esm ready input components failed'); if (typeof createPhoneVerificationCheckRequest !== 'function' || typeof createPhoneVerificationResendRequest !== 'function') throw new Error('esm phone verification contracts failed'); if (parsePhone('+905012345678').region !== 'TR') throw new Error('esm phone parse failed'); if (formatPhone('+905012345678', { format: 'rfc3966' }) !== 'tel:+905012345678') throw new Error('esm phone format failed'); if (addDecimal('1.20', '2.3').value !== '3.50') throw new Error('esm add failed'); if (subtractDecimal('1.20', '2.30').value !== '-1.10') throw new Error('esm subtract failed'); if (multiplyDecimal('12.30', '3.0').value !== '36.900') throw new Error('esm multiply failed'); if (divideDecimal('2', '3', { scale: 2 }).value !== '0.67') throw new Error('esm divide failed'); if (allocateMinorUnits(10n, [1, 1, 1]).join('|') !== '4|3|3') throw new Error('esm allocation failed'); if (allocateMoney(money('0.10', 'USD'), [1, 1, 1]).map((share) => share.amount).join('|') !== '0.04|0.03|0.03') throw new Error('esm money allocation failed'); if (formatNumber('1234.56', { locale: 'tr-TR' }) !== '1.234,56') throw new Error('esm format failed'); if (formatNumber('12345', { notation: 'engineering' }) !== '12.345E3') throw new Error('esm engineering failed'); if (formatNumber('1234', { notation: 'compact' }) !== '1.2K') throw new Error('esm compact failed'); if (createMoneyInputOptions('JPY').allowDecimal !== false) throw new Error('esm money input profile failed'); if (createPercentInputOptions().mode !== 'percent') throw new Error('esm percent input profile failed'); if (createIntegerInputOptions().allowDecimal !== false) throw new Error('esm integer input profile failed'); if (formatUnit(unit('1', 'km')) !== '1 km') throw new Error('esm unit failed'); if (formatUnitForLocale(unit('1', 'bar'), { locale: 'en-US', scale: 4 }) !== '14.5038 psi') throw new Error('esm locale unit format failed'); if (formatUnitBestFit(unit('1500', 'meter'), { scale: 1 }) !== '1.5 km') throw new Error('esm best-fit format failed'); if (convertUnitToBestFit(unit('1536', 'byte'), { scale: 2 }).unit !== 'kilobyte') throw new Error('esm best-fit conversion failed'); if (convertUnit(unit('1', 'km'), 'meter', { scale: 0 }).value !== '1000') throw new Error('esm unit conversion failed'); if (convertUnit(unit('1', 'gallon'), 'cup', { scale: 2 }).value !== '16.00') throw new Error('esm volume conversion failed'); if (convertUnit(unit('90', 'degree'), 'radian', { scale: 6 }).value !== '1.570796') throw new Error('esm angle conversion failed'); if (getUnitSystemForLocale('en-US') !== 'us') throw new Error('esm unit system failed'); if (convertUnitForLocale(unit('1', 'bar'), { locale: 'en-US', scale: 4 }).unit !== 'psi') throw new Error('esm locale unit conversion failed'); if (formatNumberToParts('1.2').length !== 3) throw new Error('esm parts failed'); if (parseNumber('1.234,56', { locale: 'tr-TR' }).value !== '1234.56') throw new Error('esm parse failed'); if (parseUnit('1 kt').unit !== 'knot') throw new Error('esm knot alias failed'); if (parseUnit('1 kN').unit !== 'kilonewton') throw new Error('esm kilonewton alias failed'); if (parseUnit('1 km').unit !== 'kilometer') throw new Error('esm unit parse failed'); if (!safeParseNumber('1.234,56', { locale: 'tr-TR' }).ok) throw new Error('esm safe parse failed'); if (commitNumberInputState(createNumberInputState({ defaultValue: '1' })).isDirty) throw new Error('esm input commit failed');",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "--eval",
+      "for (const specifier of ['expo-numerator/payment-card/usePaymentCardInput', 'expo-numerator/payment-card/paymentCardInputState']) { let blocked = false; try { require(specifier); } catch (error) { blocked = error && error.code === 'ERR_PACKAGE_PATH_NOT_EXPORTED'; } if (!blocked) throw new Error(`sensitive payment-card internal resolved: ${specifier}`); }",
     ],
     { cwd: appRoot, stdio: "inherit" },
   );
@@ -123,6 +133,62 @@ function smokeSubpaths(appRoot) {
   );
 }
 
+function smokePaymentCard(appRoot) {
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      "import { PaymentCardInput as RootPaymentCardInput, paymentCardSummary as rootPaymentCardSummary } from 'expo-numerator'; import { PaymentCardInput, formatPaymentCardSummary, maskPaymentCardNumber, passesPaymentCardChecksum, paymentCardSummary } from 'expo-numerator/payment-card'; const summary = paymentCardSummary({ brand: 'Visa', last4: '4242' }); if (typeof RootPaymentCardInput !== 'object' || typeof PaymentCardInput !== 'object') throw new Error('esm payment-card component export failed'); if (rootPaymentCardSummary({ last4: '4242' }).last4 !== '4242') throw new Error('esm root payment-card export failed'); if (formatPaymentCardSummary(summary) !== 'Visa \u2066•••• 4242\u2069') throw new Error('esm payment-card summary failed'); if (maskPaymentCardNumber('4242424242424242') !== '•••• 4242') throw new Error('esm payment-card mask failed'); if (!passesPaymentCardChecksum('4242424242424242')) throw new Error('esm payment-card checksum failed');",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "--eval",
+      "const root = require('expo-numerator'); const card = require('expo-numerator/payment-card'); const summary = card.paymentCardSummary({ brand: 'Visa', last4: '4242' }); if (typeof root.PaymentCardInput !== 'object' || typeof card.PaymentCardInput !== 'object') throw new Error('cjs payment-card component export failed'); if (root.paymentCardSummary({ last4: '4242' }).last4 !== '4242') throw new Error('cjs root payment-card export failed'); if (card.formatPaymentCardSummary(summary) !== 'Visa \u2066•••• 4242\u2069') throw new Error('cjs payment-card summary failed'); if (card.maskPaymentCardNumber('4242424242424242') !== '•••• 4242') throw new Error('cjs payment-card mask failed'); if (!card.passesPaymentCardChecksum('4242424242424242')) throw new Error('cjs payment-card checksum failed');",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "--eval",
+      "const fs = require('node:fs'); const path = require('node:path'); const root = path.dirname(require.resolve('expo-numerator/package.json')); const pkg = require('expo-numerator/package.json'); const entry = pkg.exports['./payment-card']; const expected = { types: './build/payment-card/index.d.ts', 'react-native': './src/payment-card/index.ts', import: './build/esm/payment-card/index.mjs', require: './build/cjs/payment-card/index.cjs', default: './build/esm/payment-card/index.mjs' }; for (const [condition, target] of Object.entries(expected)) { if (entry?.[condition] !== target) throw new Error(`payment-card ${condition} condition failed`); } for (const file of ['build/payment-card/index.d.ts','build/esm/payment-card/index.mjs','build/cjs/payment-card/index.cjs','src/payment-card/index.ts','docs/PAYMENT_CARD_SECURITY.md','skills/maintainer/expo-numerator-payment-card/SKILL.md']) { if (!fs.existsSync(path.join(root, file))) throw new Error(`missing packed payment-card file: ${file}`); }",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+}
+
+function smokeIban(appRoot) {
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      "import { IbanInput as RootIbanInput, parseIban as rootParseIban } from 'expo-numerator'; import { IbanInput, formatIban, getIbanRegistryInfo, maskIban, parseIban } from 'expo-numerator/iban'; const raw = 'TR330006100519786457841326'; if (typeof RootIbanInput !== 'object' || typeof IbanInput !== 'object') throw new Error('esm IBAN component export failed'); if (rootParseIban(raw).iban !== raw || parseIban(raw).iban !== raw) throw new Error('esm IBAN parse failed'); if (formatIban(raw) !== 'TR33 0006 1005 1978 6457 8413 26') throw new Error('esm IBAN format failed'); if (!maskIban(raw).endsWith('13 26')) throw new Error('esm IBAN mask failed'); if (getIbanRegistryInfo().countryCount !== 89) throw new Error('esm IBAN registry failed');",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "--eval",
+      "const root = require('expo-numerator'); const iban = require('expo-numerator/iban'); const raw = 'TR330006100519786457841326'; if (typeof root.IbanInput !== 'object' || typeof iban.IbanInput !== 'object') throw new Error('cjs IBAN component export failed'); if (root.parseIban(raw).iban !== raw || iban.parseIban(raw).iban !== raw) throw new Error('cjs IBAN parse failed'); if (iban.getIbanRegistryInfo().release !== 102) throw new Error('cjs IBAN registry failed');",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+  execFileSync(
+    process.execPath,
+    [
+      "--eval",
+      "const fs = require('node:fs'); const path = require('node:path'); const root = path.dirname(require.resolve('expo-numerator/package.json')); const pkg = require('expo-numerator/package.json'); const entry = pkg.exports['./iban']; const expected = { types: './build/iban/index.d.ts', 'react-native': './src/iban/index.ts', import: './build/esm/iban/index.mjs', require: './build/cjs/iban/index.cjs', default: './build/esm/iban/index.mjs' }; for (const [condition, target] of Object.entries(expected)) { if (entry?.[condition] !== target) throw new Error(`IBAN ${condition} condition failed`); } for (const file of ['build/iban/index.d.ts','build/esm/iban/index.mjs','build/cjs/iban/index.cjs','src/iban/index.ts','docs/IBAN.md','skills/maintainer/expo-numerator-iban/SKILL.md']) { if (!fs.existsSync(path.join(root, file))) throw new Error(`missing packed IBAN file: ${file}`); }",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
+}
+
 function smokeConfigPlugin(appRoot) {
   execFileSync(
     process.execPath,
@@ -150,7 +216,7 @@ function smokePackageContents(appRoot) {
     process.execPath,
     [
       "--eval",
-      "const fs = require('node:fs'); const path = require('node:path'); const root = path.dirname(require.resolve('expo-numerator/package.json')); for (const file of ['build/index.d.ts','build/esm/index.mjs','build/cjs/index.cjs','build/money/index.d.ts','build/esm/money/index.mjs','build/cjs/money/index.cjs','build/phone/index.d.ts','build/esm/phone/index.mjs','build/cjs/phone/index.cjs','build/input/index.d.ts','build/esm/input/index.mjs','build/cjs/input/index.cjs','app.plugin.js','plugin/withExpoNumerator.js','expo-module.config.json','android/build.gradle','android/src/main/AndroidManifest.xml','android/src/main/java/expo/modules/numerator/ExpoNumeratorModule.kt','ios/ExpoNumeratorModule.podspec','ios/ExpoNumeratorModule.swift','docs/CURRENCY_REGISTRY.md','docs/ERROR_CONTRACT.md','docs/INPUT_ACCEPTANCE.md','docs/ROADMAP.md','README.md','CHANGELOG.md','LICENSE']) { if (!fs.existsSync(path.join(root, file))) throw new Error(`missing packed file: ${file}`); } if (fs.existsSync(path.join(root, 'src/__tests__'))) throw new Error('tests must not be packed'); if (fs.existsSync(path.join(root, 'docs/private'))) throw new Error('private docs must not be packed'); if (fs.existsSync(path.join(root, 'docs/PHASE_PLAN.md'))) throw new Error('private phase plan must not be packed');",
+      "const fs = require('node:fs'); const path = require('node:path'); const root = path.dirname(require.resolve('expo-numerator/package.json')); for (const file of ['build/index.d.ts','build/esm/index.mjs','build/cjs/index.cjs','build/money/index.d.ts','build/esm/money/index.mjs','build/cjs/money/index.cjs','build/phone/index.d.ts','build/esm/phone/index.mjs','build/cjs/phone/index.cjs','build/input/index.d.ts','build/esm/input/index.mjs','build/cjs/input/index.cjs','build/iban/index.d.ts','build/esm/iban/index.mjs','build/cjs/iban/index.cjs','app.plugin.js','plugin/withExpoNumerator.js','expo-module.config.json','android/build.gradle','android/src/main/AndroidManifest.xml','android/src/main/java/expo/modules/numerator/ExpoNumeratorModule.kt','ios/ExpoNumeratorModule.podspec','ios/ExpoNumeratorModule.swift','docs/CURRENCY_REGISTRY.md','docs/ERROR_CONTRACT.md','docs/IBAN.md','docs/INPUT_ACCEPTANCE.md','docs/ROADMAP.md','README.md','CHANGELOG.md','LICENSE']) { if (!fs.existsSync(path.join(root, file))) throw new Error(`missing packed file: ${file}`); } if (fs.existsSync(path.join(root, 'src/__tests__'))) throw new Error('tests must not be packed'); if (fs.existsSync(path.join(root, 'docs/private'))) throw new Error('private docs must not be packed'); if (fs.existsSync(path.join(root, 'docs/PHASE_PLAN.md'))) throw new Error('private phase plan must not be packed');",
     ],
     { cwd: appRoot, stdio: "inherit" },
   );

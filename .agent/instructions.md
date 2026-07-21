@@ -40,6 +40,10 @@ For Claude sessions, start from `CLAUDE.md`. Both Codex and Claude should use
   `skills/maintainer/expo-numerator-unit/SKILL.md`.
 - Phone E.164 values, validation, input, and picker:
   `skills/maintainer/expo-numerator-phone/SKILL.md`.
+- Payment-card entry, redaction, masking, and security:
+  `skills/maintainer/expo-numerator-payment-card/SKILL.md`.
+- IBAN registry, structure/checksum validation, masking, and native input:
+  `skills/maintainer/expo-numerator-iban/SKILL.md`.
 - Expo Router example app and showcase UX:
   `skills/maintainer/expo-numerator-expo-example/SKILL.md`.
 - Package exports, CI, npm, GitHub releases:

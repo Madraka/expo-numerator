@@ -1,0 +1,52 @@
+name: Payment Card Native E2E
+
+on:
+  workflow_dispatch: {}
+  pull_request_labeled:
+    labels: [native-e2e]
+
+concurrency:
+  cancel_in_progress: true
+  group: ${{ workflow.filename }}-${{ github.ref }}
+
+defaults:
+  image: sdk-57
+
+jobs:
+  build_android:
+    name: Build Android E2E app
+    type: build
+    params:
+      platform: android
+      profile: payment-card-e2e
+
+  build_ios:
+    name: Build iOS Simulator E2E app
+    type: build
+    params:
+      platform: ios
+      profile: payment-card-e2e
+
+  test_android:
+    name: Test payment card on Android
+    needs: [build_android]
+    type: maestro
+    runs_on: linux-medium-nested-virtualization
+    params:
+      build_id: ${{ needs.build_android.outputs.build_id }}
+      flow_path: .maestro/payment-card.yml
+      retries: 1
+      retry_failed_only: true
+      record_screen: false
+
+  test_ios:
+    name: Test payment card on iOS
+    needs: [build_ios]
+    type: maestro
+    runs_on: macos-medium
+    params:
+      build_id: ${{ needs.build_ios.outputs.build_id }}
+      flow_path: .maestro/payment-card.yml
+      retries: 1
+      retry_failed_only: true
+      record_screen: false

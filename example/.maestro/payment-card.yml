@@ -1,0 +1,56 @@
+appId: expo.modules.numerator.example
+name: Payment card entry, redaction, and clear
+tags:
+  - payment-card
+  - release
+---
+- launchApp:
+    clearState: true
+- assertVisible:
+    id: expo-numerator-screen-overview
+- scrollUntilVisible:
+    element:
+      id: expo-numerator-page-payment-card
+    direction: DOWN
+- tapOn:
+    id: expo-numerator-page-payment-card
+- assertVisible:
+    id: expo-numerator-screen-payment-card
+- scrollUntilVisible:
+    element:
+      id: expo-numerator-card-screen-protection
+    direction: DOWN
+- assertVisible: "Enabled for this route"
+- tapOn:
+    id: expo-numerator-card-screen-protection
+- assertVisible: "Disabled for manual comparison"
+- scrollUntilVisible:
+    element:
+      id: expo-numerator-card-number-input
+    direction: UP
+- tapOn:
+    id: expo-numerator-card-number-input
+- inputText: "4242424242424242"
+- assertVisible:
+    id: expo-numerator-card-expiry-input
+- assertVisible:
+    id: expo-numerator-card-cvc-input
+- tapOn:
+    id: expo-numerator-card-expiry-input
+- inputText: "12/2030"
+- tapOn:
+    id: expo-numerator-card-cvc-input
+- inputText: "123"
+- scrollUntilVisible:
+    element:
+      id: expo-numerator-card-redacted-state
+    direction: DOWN
+- assertVisible: ".*last4=4242.*number=complete.*expiry=complete.*cvc=complete.*"
+- scrollUntilVisible:
+    element:
+      id: expo-numerator-card-handoff
+    direction: DOWN
+- tapOn:
+    id: expo-numerator-card-handoff
+- assertVisible: ".*Provider handoff simulated for 16-digit PAN.*"
+- assertVisible: ".*number=empty.*expiry=empty.*cvc=empty.*complete=false.*"

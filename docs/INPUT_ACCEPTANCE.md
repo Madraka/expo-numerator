@@ -39,6 +39,36 @@ pure acceptance matrix verifies.
 - Money input profiles expose `entryMode: "plain" | "liveGroupedEndLocked" |
   "minorUnits" | "integerMajor"`. The locked modes keep the React Native caret
   at the end to avoid stale native selection events corrupting financial input.
+- `PaymentCardInput` is an uncontrolled three-field native input. Number entry
+  groups by digit index, expiry displays `MM/YY` while accepting common
+  full-year autofill forms, CVC is always secure text entry, and number blur
+  masks to last four.
+- Formatted card and expiry fields request native caret placement only while an
+  inserted separator is acknowledged; ordinary selection changes remain
+  native-owned to avoid stale controlled-selection jumps.
+- Masked PAN and secure CVC fields ignore platform-generated empty native
+  echoes after blur. User deletion while focused and imperative `clear()`
+  remain authoritative, while native focus transitions cannot erase state.
+- Continuous `MMYYYY` entry preserves the five-digit draft and canonicalizes
+  only after the full year is available, preventing `12/2030` from being
+  truncated to `12/20`.
+- The Payment Card Lab gives the number field a full-row basis and both compact
+  fields explicit shrink/min-width behavior, so digit entry cannot reflow the
+  three fields between rows.
+- Payment-card `onInputStateChange` contains only redacted status, digit counts,
+  committed last four/checksum, expiry metadata, and optional
+  consumer-supplied brand. It does not expose rolling last-four windows and
+  suppresses semantically duplicate events. Full PAN/CVC require
+  `validate()` followed by the explicit imperative read handle and are never
+  part of ordinary form state.
+- `IbanInput` normalizes Unicode digits, uppercases letters, groups the editable
+  value by four characters, and preserves the logical caret when separators are
+  inserted or removed.
+- Incomplete IBAN drafts remain tolerant during editing. Blur makes an
+  incomplete country-specific length terminal, while a canonical value is
+  emitted only after country structure and MOD 97-10 validation pass.
+- IBAN mask-on-blur is opt-in. Focus always restores canonical editable groups,
+  and controlled `value` synchronization revalidates the external value.
 
 ## Example App Selectors
 
@@ -54,6 +84,8 @@ The example app uses Expo Router and is split into route-level pages:
 - `/parse`
 - `/errors`
 - `/input`
+- `/payment-card`
+- `/iban`
 - `/phone`
 - `/expo`
 - `/package`
@@ -71,6 +103,8 @@ It exposes stable navigation selectors for simulator/device smoke tests:
 - `expo-numerator-page-parse`
 - `expo-numerator-page-errors`
 - `expo-numerator-page-input`
+- `expo-numerator-page-payment-card`
+- `expo-numerator-page-iban`
 - `expo-numerator-page-phone`
 - `expo-numerator-page-expo`
 - `expo-numerator-page-package`
@@ -88,6 +122,8 @@ It also exposes stable screen-loaded selectors:
 - `expo-numerator-screen-parse`
 - `expo-numerator-screen-errors`
 - `expo-numerator-screen-input`
+- `expo-numerator-screen-payment-card`
+- `expo-numerator-screen-iban`
 - `expo-numerator-screen-phone`
 - `expo-numerator-screen-expo`
 - `expo-numerator-screen-package`
@@ -121,6 +157,26 @@ The Currency page keeps additional selectors for registry filtering smoke tests:
 - `expo-numerator-currency-filter-three`
 - `expo-numerator-currency-filter-four`
 
+The Payment Card page keeps only redacted output selectors for native-entry,
+masking, clear, and route-level screen-protection smoke tests:
+
+- `expo-numerator-card-number-input`
+- `expo-numerator-card-expiry-input`
+- `expo-numerator-card-cvc-input`
+- `expo-numerator-card-redacted-state`
+- `expo-numerator-card-handoff`
+- `expo-numerator-card-mask-compact`
+- `expo-numerator-card-mask-grouped`
+- `expo-numerator-card-clear`
+- `expo-numerator-card-screen-protection`
+
+The IBAN page keeps selectors for native entry, validation state, and masked
+display:
+
+- `expo-numerator-iban-input`
+- `expo-numerator-iban-state`
+- `expo-numerator-iban-masked`
+
 The Phone page keeps additional selectors for mobile-first phone input and the
 Expo Router native country picker sheet smoke tests:
 
@@ -152,6 +208,7 @@ Run the CI-safe replay smoke after build:
 
 ```sh
 npm run input:replay
+npm run payment-card:replay
 ```
 
 For device automation fixtures, emit the same scenario contract as JSON:
@@ -159,13 +216,18 @@ For device automation fixtures, emit the same scenario contract as JSON:
 ```sh
 npm run build
 node scripts/input-replay-smoke.js --json
+npm run --silent payment-card:replay:report
 ```
 
 The JSON output includes selectors, ordered native text-change steps, input
 profile metadata, and expected text/value/selection states. The replay gate
-covers caret edits plus money, percent, integer, and unit input profiles against
-the built package. Detox, Maestro, Appium, or other device suites should replay
-those same steps against the example app selectors.
+covers caret edits plus money, percent, integer, unit, phone, and IBAN input
+profiles against the built package. Detox, Maestro, Appium, or other device
+suites should replay those same steps against the example app selectors.
+
+The payment-card replay report contains only group sizes, last four, field
+status, sensitive-value lengths, and clear state. It never emits a complete
+test PAN or CVC.
 
 ## Manual Device Matrix
 
@@ -248,6 +310,26 @@ Run the example app on iOS and Android and verify:
 - OTP secrets, delivery provider credentials, fraud/rate limits, and user
   ownership binding stay outside the client package and must be verified on the
   application backend.
+- On the Payment Card page, paste published Visa and American Express test
+  cards and verify 4-4-4-4 and 4-6-5 grouping respectively.
+- Type the published test card one digit at a time and with a fast automation
+  burst on both iOS and Android. Verify every digit is retained, the caret stays
+  after the logical digit, the number field remains on the first row, and
+  expiry/CVC remain together on the second row.
+- Blur the number field, then focus expiry or CVC; the number stays masked as
+  `••••` plus last four. Focus number to reveal editable grouping.
+- Verify the redacted-state selector never renders full PAN or CVC and invalid
+  errors contain only typed codes.
+- Verify three- and four-digit CVC policy follows the local presentation
+  resolver, CVC stays obscured, and `Clear` removes last four/completion state.
+- Test screen capture and iOS app-switcher protection on a real device. Treat
+  this as defense in depth, not as tokenization or PCI compliance.
+- On the IBAN page, type and paste the Turkish example with Latin and Arabic-
+  Indic digits; verify uppercase normalization, four-character grouping, and
+  stable caret placement during append, mid-string insertion, and deletion.
+- Blur a partial IBAN and verify `invalid-length`; complete it and verify the
+  canonical value is emitted, checksum passes, and mask-on-blur keeps only the
+  configured prefix and suffix visible.
 
 The pure Jest matrix covers the same scenarios through
 `applyNumberInputEdit`, `applyNumberInputText`, and

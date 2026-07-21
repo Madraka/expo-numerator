@@ -14,6 +14,7 @@ npm run value-format:smoke
 npm run arithmetic:smoke
 npm run currency:registry
 npm run unit:registry
+npm run iban:registry
 npm run report:contracts
 npm run docs:check
 npm run skills:check
@@ -27,11 +28,18 @@ npm run hardening
 npm run benchmark
 npm run --silent value-format:report
 npm run --silent input:replay:report
+npm run --silent payment-card:replay:report
+npm run payment-card:security
 npm run --silent benchmark:report
 npm run release:check
 npm run prepublishOnly
 npm pack --dry-run
 ```
+
+For payment-card releases, also run `Payment Card Native E2E` from the Expo
+project (or add the `native-e2e` label to the release pull request) and require
+both Android Emulator and iOS Simulator Maestro jobs to pass. The one-time EAS
+project link must be completed from `example/` before this cloud gate can run.
 
 ## Package Contract
 
@@ -49,7 +57,8 @@ npm pack --dry-run
 - Packed contents exclude `src/__tests__` and generated `.js` artifacts from the
   declaration build root.
 - Package smoke must cover decimal, money, percent/input, unit registry, unit
-  conversion, and value/format smoke wiring across ESM and CJS.
+  conversion, payment-card redaction/display, IBAN parse/input exports, and
+  value/format smoke wiring across ESM and CJS.
 - Public API surface check must cover exact CJS/ESM runtime export manifests,
   runtime parity, declaration exports, package metadata, and forbidden scaffold
   exports.
@@ -61,6 +70,9 @@ npm pack --dry-run
   deterministic allocation checks against the built package.
 - Report contracts must validate value/format and input replay JSON outputs for
   group/scenario/profile coverage and all-passing results.
+- Payment-card replay/security gates must keep normal state, errors, reports,
+  callback history, and example output free of full PAN/CVC while verifying
+  commit, clear, masking, expiry autofill, and semantic event deduplication.
 - Public docs must pass `npm run docs:check` so README, API reference, usage,
   integration, and consumer import policy stay aligned.
 - Repo-local agent skills must pass `npm run skills:check` so consumer usage
@@ -72,6 +84,9 @@ npm pack --dry-run
   benchmark report schema plus conservative minimum throughput floors.
 - Unit registry smoke must pass alias ownership, locale preference, best-fit
   candidate, and packed runtime checks.
+- IBAN registry smoke must lock the pinned SWIFT release metadata, country
+  ordering/count, length bounds, representative structures, and MOD 97-10
+  failures.
 - Example app TypeScript and Expo dependency checks must pass through package
   scripts so showcase regressions are caught by the same release gate. The root
   package check intentionally allows the package-level TypeScript-latest policy;
@@ -88,8 +103,12 @@ npm pack --dry-run
 - GitHub workflows run on Node.js 22 LTS, satisfying Expo SDK 57 and React
   Native 0.86's Node.js 22.13+ requirement.
 - `Release Candidate` is manually triggered with a `release_tag` input. It runs
-  `npm run prepublishOnly`, emits machine-readable value/input/benchmark
-  reports as artifacts, and performs an npm pack dry-run.
+  `npm run prepublishOnly`, emits machine-readable value/input/payment-card/
+  benchmark reports as artifacts, and performs an npm pack dry-run.
+- `example/.eas/workflows/payment-card-e2e.yml` builds an internal Android APK
+  and iOS Simulator app in parallel, then runs the same no-screen-recording
+  Maestro flow on nested-virtualization Linux and macOS runners. It is manually
+  triggerable and can be requested on a pull request with `native-e2e`.
 - `Publish` runs only for tags matching `v*.*.*`. The tag must match
   `package.json` as `v${version}` because `release:check` reads
   `GITHUB_REF_NAME`. It runs the full release gate, creates a tarball, publishes
@@ -105,9 +124,11 @@ npm pack --dry-run
 3. Update `CHANGELOG.md` release notes.
 4. Run `npm run prepublishOnly`.
 5. Run `npm run release:check`.
-6. Commit the version and release-note changes.
-7. Create and push the matching tag, for example `git tag v0.1.1 && git push origin v0.1.1`.
-8. Confirm the `Publish` workflow completes and the npm/GitHub release artifacts match.
+6. For payment-card changes, run the EAS `Payment Card Native E2E` workflow and
+   confirm both platforms pass.
+7. Commit the version and release-note changes.
+8. Create and push the matching tag, for example `git tag v0.1.1 && git push origin v0.1.1`.
+9. Confirm the `Publish` workflow completes and the npm/GitHub release artifacts match.
 
 Required npm Trusted Publisher configuration:
 

@@ -6,7 +6,7 @@ under `docs/private/` or another ignored local path.
 
 ## Current Release Line
 
-`0.1.4` is the current release line with:
+`0.1.6` is the current release line with:
 
 - String-first decimal, money, percent, and unit values.
 - Decimal arithmetic, rounding, comparison, normalization, and scale helpers.
@@ -21,6 +21,14 @@ under `docs/private/` or another ignored local path.
   dev-only libphonenumber oracle parity tests for long-term hardening.
 - React Native input state helpers, headless hook, styles-free input component,
   and ready-made money, percent, integer, and unit inputs.
+- Provider-neutral payment-card summaries, last-four masking, expiry/checksum
+  helpers, and a styles-free native card input with an explicitly redacted
+  callback boundary.
+- SWIFT-registry-backed IBAN normalization, country structure and MOD 97-10
+  checksum validation, safe display/masking, and caret-safe native input.
+- Expo SDK 57 payment-card security lab with route-owned screen/app-switcher
+  protection, dedicated replay/security hardening gates, and a shared Android/
+  iOS Maestro release flow.
 - Expo integration helpers, provider/hook, optional localization lookup, and
   crash-safe native metadata fallbacks.
 - Domain subpath exports and package smoke checks for CJS, ESM, declarations,
@@ -29,7 +37,8 @@ under `docs/private/` or another ignored local path.
 ## Public Development Themes
 
 - Broader locale coverage through the CLDR-lite generator.
-- More device-level React Native input verification.
+- Broader device-level React Native input matrices beyond the payment-card
+  Android/iOS release flow.
 - Additional ecosystem adapters where they can stay optional and dependency
   light.
 - More public examples for real application workflows.

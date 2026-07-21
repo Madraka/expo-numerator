@@ -61,7 +61,12 @@ the JS core.
 Ready-made fields are available for common forms:
 
 ```tsx
-import { IntegerInput, MoneyInput, PercentInput, UnitInput } from "expo-numerator";
+import {
+  IntegerInput,
+  MoneyInput,
+  PercentInput,
+  UnitInput,
+} from "expo-numerator";
 
 <MoneyInput locale="tr-TR" currency="TRY" entryMode="minorUnits" />;
 <PercentInput locale="tr-TR" />;
@@ -98,11 +103,130 @@ const next = applyNumberInputNativeTextChange(state, "1.234,56");
 Use the pure state helpers for deterministic form engines, tests, or custom
 platform adapters.
 
+## Payment Card Input
+
+Use `PaymentCardInput` when a product explicitly needs application-owned native
+entry. Prefer a PSP-owned field or Drop-in component when available; the
+package does not tokenize, charge, vault, implement 3DS, or make an application
+PCI compliant.
+
+```tsx
+import {
+  PaymentCardInput,
+  type PaymentCardInputHandle,
+} from "expo-numerator/payment-card";
+import { useRef } from "react";
+
+function CardEntry() {
+  const ref = useRef<PaymentCardInputHandle>(null);
+
+  return (
+    <PaymentCardInput
+      ref={ref}
+      containerStyle={styles.cardFields}
+      numberInputProps={{ style: [styles.input, styles.cardNumber] }}
+      expiryInputProps={{ style: [styles.input, styles.splitField] }}
+      securityCodeInputProps={{ style: [styles.input, styles.splitField] }}
+      onInputStateChange={(state) => {
+        // last4 is released only after number blur or validate().
+        state.number.last4;
+        state.isComplete;
+      }}
+    />
+  );
+}
+```
+
+The input uses native React Native `TextInput` fields and needs no additional
+native configuration. Its standard callback is temporally redacted and
+deduplicated. Full-year expiry autofill is normalized to `MM/YY`; generic
+number lengths remain `potentiallyValid` until blur or `ref.current.validate()`.
+Read
+[Payment Card Security](PAYMENT_CARD_SECURITY.md) before using the explicit
+sensitive handoff handle. If `cardFields` uses a wrapping row, keep
+`cardNumber.flexBasis` at `"100%"` and give both split fields a stable basis,
+grow, shrink, and `minWidth: 0`; this prevents content-sized native fields from
+changing rows during entry.
+
+## IBAN Input
+
+IBAN entry is JS-only and requires no native configuration:
+
+```tsx
+import { IbanInput } from "expo-numerator/iban";
+
+<IbanInput
+  maskOnBlur
+  style={styles.input}
+  onInputStateChange={(state) => {
+    state.status;
+    state.countryCode;
+    state.expectedLength;
+  }}
+  onValueChange={(value) => {
+    value?.iban;
+  }}
+/>;
+```
+
+`IbanInput` uses a single-line React Native `TextInput`, disables Android
+extracted full-screen editing, formats in four-character groups, and keeps
+selection native-owned except during formatter synchronization. It validates
+against the pinned SWIFT registry and MOD 97-10; bank-account existence and
+ownership remain application/backend concerns. See [IBAN](IBAN.md).
+
+## Payment Screen Protection
+
+Screenshot and app-switcher policy belongs to the consuming screen. Install the
+SDK-compatible Expo module in the app, not as a package dependency:
+
+```sh
+npx expo install expo-screen-capture
+```
+
+```tsx
+import {
+  allowScreenCaptureAsync,
+  disableAppSwitcherProtectionAsync,
+  enableAppSwitcherProtectionAsync,
+  preventScreenCaptureAsync,
+} from "expo-screen-capture";
+import { useEffect } from "react";
+import { Platform } from "react-native";
+
+const key = "payment-card-route";
+
+function PaymentRoute() {
+  useEffect(() => {
+    void preventScreenCaptureAsync(key);
+
+    if (Platform.OS === "ios") {
+      void enableAppSwitcherProtectionAsync(0.75);
+    }
+
+    return () => {
+      void allowScreenCaptureAsync(key);
+
+      if (Platform.OS === "ios") {
+        void disableAppSwitcherProtectionAsync();
+      }
+    };
+  }, []);
+
+  return <CardEntry />;
+}
+```
+
+This is defense in depth. Configure logging, crash reporting, analytics,
+session replay, form persistence, backend transport, and PCI assessment at the
+application boundary as well.
+
 ## Example App
 
 The bundled example app is an Expo Router showcase and manual test center. It
 contains pages for values, currency, units, locale symbols, rounding, format,
-parse, typed errors, input, Expo integration, package metadata, and hardening.
+parse, typed errors, input, payment-card security, IBAN, Expo integration,
+package metadata, and hardening.
 
 Run the example checks from the package root:
 

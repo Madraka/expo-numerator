@@ -17,6 +17,10 @@ maintainers.
   custom registrations, and release policy.
 - [Input Acceptance Matrix](INPUT_ACCEPTANCE.md): input modes, caret behavior,
   replay fixtures, and device smoke selectors.
+- [Payment Card Security](PAYMENT_CARD_SECURITY.md): redacted card display,
+  native entry, provider handoff, PCI boundary, and screen protection.
+- [IBAN](IBAN.md): registry source, validation boundary, masking, native input,
+  and registry maintenance.
 
 ## Maintainer Docs
 
@@ -41,6 +45,8 @@ import { formatNumber } from "expo-numerator/format";
 import { safeParseNumber } from "expo-numerator/parse";
 import { convertUnit } from "expo-numerator/unit";
 import { NumberInput } from "expo-numerator/input";
+import { PaymentCardInput } from "expo-numerator/payment-card";
+import { IbanInput } from "expo-numerator/iban";
 import { createExpoNumerator } from "expo-numerator/expo";
 ```
 

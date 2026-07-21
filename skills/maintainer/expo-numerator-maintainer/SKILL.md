@@ -17,6 +17,7 @@ release artifacts.
   `expo-numerator-core`, `expo-numerator-money-input`,
   `expo-numerator-locale-format-parse`, `expo-numerator-unit`,
   `expo-numerator-phone`, `expo-numerator-expo-example`, or
+  `expo-numerator-payment-card`, `expo-numerator-iban`,
   `expo-numerator-package-release`.
 - Preserve public API through root and domain subpath exports. Internal file
   movement is acceptable only when public entrypoints and package smoke stay

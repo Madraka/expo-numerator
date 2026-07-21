@@ -1,6 +1,6 @@
 {
   "name": "expo-numerator",
-  "version": "0.1.4",
+  "version": "0.1.6",
   "description": "Production-grade numeric infrastructure for Expo and React Native.",
   "main": "build/cjs/index.cjs",
   "module": "build/esm/index.mjs",
@@ -78,6 +78,20 @@
       "require": "./build/cjs/input/index.cjs",
       "default": "./build/esm/input/index.mjs"
     },
+    "./payment-card": {
+      "types": "./build/payment-card/index.d.ts",
+      "react-native": "./src/payment-card/index.ts",
+      "import": "./build/esm/payment-card/index.mjs",
+      "require": "./build/cjs/payment-card/index.cjs",
+      "default": "./build/esm/payment-card/index.mjs"
+    },
+    "./iban": {
+      "types": "./build/iban/index.d.ts",
+      "react-native": "./src/iban/index.ts",
+      "import": "./build/esm/iban/index.mjs",
+      "require": "./build/cjs/iban/index.cjs",
+      "default": "./build/esm/iban/index.mjs"
+    },
     "./expo": {
       "types": "./build/expo/index.d.ts",
       "react-native": "./src/expo/index.ts",
@@ -138,6 +152,10 @@
     "unit:registry": "npm run build && node scripts/check-unit-registry.js",
     "input:replay": "npm run build && node scripts/input-replay-smoke.js",
     "input:replay:report": "npm run --silent build >/dev/null && node scripts/input-replay-smoke.js --json",
+    "payment-card:replay": "npm run build && node scripts/payment-card-replay-smoke.js",
+    "payment-card:replay:report": "npm run --silent build >/dev/null && node scripts/payment-card-replay-smoke.js --json",
+    "payment-card:security": "npm run build && node scripts/check-payment-card-security.js",
+    "iban:registry": "npm run build && node scripts/check-iban-registry.js",
     "report:contracts": "npm run build && node scripts/check-report-contracts.js",
     "docs:check": "node scripts/check-public-docs.js",
     "release:check": "npm run build && node scripts/check-release-readiness.js",
@@ -147,7 +165,7 @@
     "skills:install:codex": "node scripts/install-agent-skills.js --target=codex",
     "skills:install:claude": "node scripts/install-agent-skills.js --target=claude",
     "showcase:contract": "node scripts/check-showcase-contract.js",
-    "hardening": "npm run check:cldr-lite && npm run phone:metadata && npm run bundle:budget && npm run benchmark:budget && node scripts/check-public-api.js && node scripts/check-value-format-smoke.js && node scripts/check-arithmetic-smoke.js && node scripts/check-currency-registry.js && node scripts/check-unit-registry.js && node scripts/input-replay-smoke.js && node scripts/check-report-contracts.js && npm run docs:check && npm run showcase:contract && npm run skills:check && npm run skills:install:check && npm run example:typecheck && npm run example:doctor && npm run expo:check && npm run example:expo-check && npm run package:smoke && npm run release:check",
+    "hardening": "npm run check:cldr-lite && npm run phone:metadata && npm run bundle:budget && npm run benchmark:budget && node scripts/check-public-api.js && node scripts/check-value-format-smoke.js && node scripts/check-arithmetic-smoke.js && node scripts/check-currency-registry.js && node scripts/check-unit-registry.js && node scripts/check-iban-registry.js && node scripts/input-replay-smoke.js && node scripts/payment-card-replay-smoke.js && node scripts/check-payment-card-security.js && node scripts/check-report-contracts.js && npm run docs:check && npm run showcase:contract && npm run skills:check && npm run skills:install:check && npm run example:typecheck && npm run example:doctor && npm run expo:check && npm run example:expo-check && npm run package:smoke && npm run release:check",
     "prepare": "npm run build",
     "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test && npm run hardening",
     "example:install": "npm --prefix example ci",
@@ -170,6 +188,10 @@
     "localization",
     "money",
     "number-format",
+    "payment-card",
+    "credit-card",
+    "iban",
+    "bank-account",
     "rounding"
   ],
   "repository": "https://github.com/Madraka/expo-numerator",

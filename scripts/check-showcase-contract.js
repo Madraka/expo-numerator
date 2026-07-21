@@ -6,26 +6,37 @@ const path = require("node:path");
 const repoRoot = path.resolve(__dirname, "..");
 const routesFile = path.join(repoRoot, "example/src/showcase/routes.ts");
 const layoutFile = path.join(repoRoot, "example/app/_layout.tsx");
-const componentsFile = path.join(repoRoot, "example/src/showcase/components.tsx");
+const componentsFile = path.join(
+  repoRoot,
+  "example/src/showcase/components.tsx"
+);
 const currencyPageFile = path.join(
   repoRoot,
-  "example/src/showcase/pages/currency-page.tsx",
+  "example/src/showcase/pages/currency-page.tsx"
 );
 const inputPageFile = path.join(
   repoRoot,
-  "example/src/showcase/pages/input-page.tsx",
+  "example/src/showcase/pages/input-page.tsx"
 );
 const phonePageFile = path.join(
   repoRoot,
-  "example/src/showcase/pages/phone-page.tsx",
+  "example/src/showcase/pages/phone-page.tsx"
+);
+const paymentCardPageFile = path.join(
+  repoRoot,
+  "example/src/showcase/pages/payment-card-page.tsx"
+);
+const ibanPageFile = path.join(
+  repoRoot,
+  "example/src/showcase/pages/iban-page.tsx"
 );
 const phoneCountryPickerSheetFile = path.join(
   repoRoot,
-  "example/src/showcase/pages/phone-country-picker-sheet.tsx",
+  "example/src/showcase/pages/phone-country-picker-sheet.tsx"
 );
 const unitsPageFile = path.join(
   repoRoot,
-  "example/src/showcase/pages/units-page.tsx",
+  "example/src/showcase/pages/units-page.tsx"
 );
 const inputAcceptanceFile = path.join(repoRoot, "docs/INPUT_ACCEPTANCE.md");
 
@@ -55,6 +66,28 @@ const additionalSelectors = [
     ],
     template: "expo-numerator-currency-filter-${item.id}",
     templateIds: ["all", "zero", "three", "four"],
+  },
+  {
+    sourceFile: paymentCardPageFile,
+    selectors: [
+      "expo-numerator-card-number-input",
+      "expo-numerator-card-expiry-input",
+      "expo-numerator-card-cvc-input",
+      "expo-numerator-card-redacted-state",
+      "expo-numerator-card-handoff",
+      "expo-numerator-card-mask-compact",
+      "expo-numerator-card-mask-grouped",
+      "expo-numerator-card-clear",
+      "expo-numerator-card-screen-protection",
+    ],
+  },
+  {
+    sourceFile: ibanPageFile,
+    selectors: [
+      "expo-numerator-iban-input",
+      "expo-numerator-iban-state",
+      "expo-numerator-iban-masked",
+    ],
   },
   {
     sourceFiles: [phonePageFile, phoneCountryPickerSheetFile],
@@ -92,7 +125,9 @@ function main() {
   const failures = [];
 
   if (routes.length === 0) {
-    failures.push("No showcase routes were found in example/src/showcase/routes.ts.");
+    failures.push(
+      "No showcase routes were found in example/src/showcase/routes.ts."
+    );
   }
 
   assertUnique(routes, "href", failures);
@@ -103,6 +138,8 @@ function main() {
   assertScreenSelectors(routes, failures);
   assertInputAcceptanceDocs(routes, failures);
   assertAdditionalSelectors(failures);
+  assertPaymentCardLayout(failures);
+  assertPaymentCardNativeE2E(failures);
   assertUnitsPageSafeParse(failures);
 
   if (failures.length > 0) {
@@ -149,22 +186,28 @@ function assertRouteFiles(routes, failures) {
     const routeFile = path.join(repoRoot, `example/app/${routeName}.tsx`);
     const pageFile = path.join(
       repoRoot,
-      `example/src/showcase/pages/${route.id}-page.tsx`,
+      `example/src/showcase/pages/${route.id}-page.tsx`
     );
 
     if (!fs.existsSync(routeFile)) {
-      failures.push(`Missing Expo Router file for ${route.href}: ${relative(routeFile)}`);
+      failures.push(
+        `Missing Expo Router file for ${route.href}: ${relative(routeFile)}`
+      );
     }
 
     if (!fs.existsSync(pageFile)) {
-      failures.push(`Missing showcase page for ${route.id}: ${relative(pageFile)}`);
+      failures.push(
+        `Missing showcase page for ${route.id}: ${relative(pageFile)}`
+      );
     }
 
     if (route.id !== "overview" && fs.existsSync(pageFile)) {
       const pageSource = read(pageFile);
 
       if (!pageSource.includes(`pageId="${route.id}"`)) {
-        failures.push(`Missing screen pageId for ${route.id}: ${relative(pageFile)}`);
+        failures.push(
+          `Missing screen pageId for ${route.id}: ${relative(pageFile)}`
+        );
       }
     }
   }
@@ -221,7 +264,7 @@ function assertScreenSelectors(routes, failures) {
   for (const route of routes) {
     const pageFile = path.join(
       repoRoot,
-      `example/src/showcase/pages/${route.id}-page.tsx`,
+      `example/src/showcase/pages/${route.id}-page.tsx`
     );
 
     if (route.id === "overview" || !fs.existsSync(pageFile)) {
@@ -263,9 +306,13 @@ function assertAdditionalSelectors(failures) {
         failures.push(`Missing INPUT_ACCEPTANCE selector entry: ${selector}`);
       }
 
-      if (!sources.some((source) => selectorExistsInSource(selector, source, group))) {
+      if (
+        !sources.some((source) =>
+          selectorExistsInSource(selector, source, group)
+        )
+      ) {
         failures.push(
-          `Selector is documented but not produced by showcase sources: ${selector}`,
+          `Selector is documented but not produced by showcase sources: ${selector}`
         );
       }
     }
@@ -277,8 +324,76 @@ function assertUnitsPageSafeParse(failures) {
 
   if (/\bparseUnit\(/.test(source)) {
     failures.push(
-      "Units showcase must use safeParseUnit for rendered parse demos.",
+      "Units showcase must use safeParseUnit for rendered parse demos."
     );
+  }
+}
+
+function assertPaymentCardLayout(failures) {
+  const source = read(paymentCardPageFile);
+
+  for (const expected of [
+    "style: [showcaseStyles.input, styles.numberInput]",
+    'flexBasis: "100%"',
+    'minWidth: "100%"',
+    'width: "100%"',
+    "flexShrink: 1",
+    "minWidth: 0",
+  ]) {
+    if (!source.includes(expected)) {
+      failures.push(
+        `Payment-card showcase must keep stable input layout: ${expected}`
+      );
+    }
+  }
+}
+
+function assertPaymentCardNativeE2E(failures) {
+  const easConfigFile = path.join(repoRoot, "example/eas.json");
+  const workflowFile = path.join(
+    repoRoot,
+    "example/.eas/workflows/payment-card-e2e.yml"
+  );
+  const flowFile = path.join(
+    repoRoot,
+    "example/.maestro/payment-card.yml"
+  );
+
+  for (const file of [easConfigFile, workflowFile, flowFile]) {
+    if (!fs.existsSync(file)) {
+      failures.push(`Missing payment-card native E2E file: ${relative(file)}`);
+      return;
+    }
+  }
+
+  const easConfig = JSON.parse(read(easConfigFile));
+  const workflow = read(workflowFile);
+  const flow = read(flowFile);
+
+  if (easConfig.build?.["payment-card-e2e"] === undefined) {
+    failures.push("example/eas.json is missing payment-card-e2e build profile.");
+  }
+
+  for (const expected of [
+    "linux-medium-nested-virtualization",
+    "macos-medium",
+    "record_screen: false",
+    "flow_path: .maestro/payment-card.yml",
+  ]) {
+    if (!workflow.includes(expected)) {
+      failures.push(`Payment-card EAS workflow is missing: ${expected}`);
+    }
+  }
+
+  for (const selector of [
+    "expo-numerator-card-number-input",
+    "expo-numerator-card-expiry-input",
+    "expo-numerator-card-cvc-input",
+    "expo-numerator-card-handoff",
+  ]) {
+    if (!flow.includes(selector)) {
+      failures.push(`Payment-card Maestro flow is missing: ${selector}`);
+    }
   }
 }
 

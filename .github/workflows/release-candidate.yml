@@ -50,6 +50,7 @@ jobs:
           mkdir -p reports
           npm run --silent value-format:report > reports/value-format.json
           npm run --silent input:replay:report > reports/input-replay.json
+          npm run --silent payment-card:replay:report > reports/payment-card-replay.json
           npm run --silent benchmark:report > reports/benchmark.json
 
       - name: Upload release reports

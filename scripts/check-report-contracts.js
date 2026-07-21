@@ -16,6 +16,7 @@ function main() {
   const failures = [
     ...checkValueFormatReport(),
     ...checkInputReplayReport(),
+    ...checkPaymentCardReplayReport(),
   ];
 
   if (failures.length > 0) {
@@ -73,7 +74,7 @@ function checkInputReplayReport() {
     failures.push(`input replay report expected at least 10 scenarios, received ${scenarios.length}`);
   }
 
-  for (const type of ["money", "percent", "integer", "unit", "phone"]) {
+  for (const type of ["money", "percent", "integer", "unit", "phone", "iban"]) {
     if (!profileTypes.has(type)) {
       failures.push(`input replay report missing profile type: ${type}`);
     }
@@ -86,6 +87,49 @@ function checkInputReplayReport() {
 
     if (!deepEqualJson(scenario.actual, scenario.expected)) {
       failures.push(`input replay scenario actual/expected drift: ${scenario.name}`);
+    }
+  }
+
+  return failures;
+}
+
+function checkPaymentCardReplayReport() {
+  const failures = [];
+  const report = runJsonScript("scripts/payment-card-replay-smoke.js");
+  const scenarios = Array.isArray(report.scenarios) ? report.scenarios : [];
+  const serialized = JSON.stringify(report);
+
+  if (
+    report.selectors?.number !== "expo-numerator-card-number-input" ||
+    report.selectors?.redactedState !==
+      "expo-numerator-card-redacted-state"
+  ) {
+    failures.push("payment-card replay report has unexpected selectors");
+  }
+
+  if (scenarios.length < 4) {
+    failures.push(
+      `payment-card replay expected at least 4 scenarios, received ${scenarios.length}`,
+    );
+  }
+
+  if (/\b\d{12,19}\b/.test(serialized)) {
+    failures.push("payment-card replay report contains a possible full PAN");
+  }
+
+  for (const scenario of scenarios) {
+    if (typeof scenario.name !== "string" || scenario.name.length === 0) {
+      failures.push("payment-card replay contains a scenario without a name");
+    }
+
+    if (scenario.passed !== true) {
+      failures.push(`payment-card replay scenario failed: ${scenario.name}`);
+    }
+
+    if (!deepEqualJson(scenario.actual, scenario.expected)) {
+      failures.push(
+        `payment-card replay actual/expected drift: ${scenario.name}`,
+      );
     }
   }
 

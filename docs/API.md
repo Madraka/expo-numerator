@@ -265,6 +265,115 @@ avoid short codes for MFA, account recovery, or phone-change ownership checks.
 Request helpers support idempotency keys, rate-limit keys, scoped rate-limit
 fields, and non-secret client context for backend/provider integrations.
 
+## Payment Card
+
+```tsx
+import {
+  PaymentCardInput,
+  formatPaymentCardAccessibilityLabel,
+  formatPaymentCardSummary,
+  maskPaymentCardNumber,
+  passesPaymentCardChecksum,
+  paymentCardSummary,
+  safePaymentCardSummary,
+  type PaymentCardInputHandle,
+  type PaymentCardInputPublicState,
+} from "expo-numerator/payment-card";
+
+const summary = paymentCardSummary({
+  brand: "Visa",
+  last4: "4242",
+  expiryMonth: 12,
+  expiryYear: 2030,
+});
+
+formatPaymentCardSummary(summary); // "Visa •••• 4242" with bidi isolation
+formatPaymentCardAccessibilityLabel(summary); // "Visa, ending in 4 2 4 2"
+maskPaymentCardNumber("4242424242424242"); // "•••• 4242"
+passesPaymentCardChecksum("4242424242424242"); // true, checksum only
+
+<PaymentCardInput
+  onInputStateChange={(state: PaymentCardInputPublicState) => {
+    // last4 stays null during number entry and appears after blur/validate.
+    state.number.last4;
+    state.isStructurallyValid;
+  }}
+/>;
+```
+
+Runtime exports from the root and `expo-numerator/payment-card` are:
+
+- `PaymentCardInput`.
+- `paymentCardSummary`, `safePaymentCardSummary`.
+- `formatPaymentCardSummary`, `formatPaymentCardSummaryExpiry`,
+  `formatPaymentCardAccessibilityLabel`.
+- `normalizePaymentCardNumber`, `formatPaymentCardNumber`,
+  `maskPaymentCardNumber`, `getPaymentCardLast4`,
+  `passesPaymentCardChecksum`.
+- `formatPaymentCardExpiry`, `isPaymentCardExpired`.
+- `DEFAULT_PAYMENT_CARD_NUMBER_GROUPING`,
+  `DEFAULT_PAYMENT_CARD_NUMBER_LENGTHS`, and
+  `MAX_PAYMENT_CARD_NUMBER_LENGTH`.
+
+Public types cover summary/display options, expiry, funding/wallet labels,
+brand-resolver metadata, field status, redacted input state, component props,
+the imperative handle, and `PaymentCardSensitiveDetails`. The internal
+sensitive state hook is not public.
+
+The component is uncontrolled and blank. Normal callbacks never contain full
+PAN or CVC, do not publish rolling last-four windows, and deduplicate
+semantically unchanged state. Generic 12-to-19-digit entry uses the
+`potentiallyValid` status until blur or `validate()` commits a terminal length.
+Full details require explicit `PaymentCardInputHandle` access after validation
+and must go directly to application-owned PSP tokenization code. Expiry
+autofill accepts `MM/YY`, `MM/YYYY`, digit-only equivalents, and `YYYY-MM`,
+while canonical display remains `MM/YY`. The package is not a gateway or PCI
+compliance product; read
+[Payment Card Security](PAYMENT_CARD_SECURITY.md) before using custom entry.
+The fields are single-line, disable Android extracted full-screen editing, and
+only control native selection while an inserted separator is being
+acknowledged. Because the component is styles-free, row/wrapped consumers must
+give the number field a stable width or `flexBasis` to prevent layout reflow as
+the formatted text grows.
+
+## IBAN
+
+```tsx
+import {
+  IbanInput,
+  formatIban,
+  formatIbanAccessibilityLabel,
+  getIbanCountries,
+  getIbanCountryMeta,
+  getIbanRegistryInfo,
+  maskIban,
+  parseIban,
+  safeParseIban,
+  validateIban,
+} from "expo-numerator/iban";
+
+const value = parseIban("TR33 0006 1005 1978 6457 8413 26");
+
+formatIban(value); // "TR33 0006 1005 1978 6457 8413 26"
+maskIban(value); // "TR33 •••• •••• •••• •••• ••13 26"
+formatIbanAccessibilityLabel(value); // "IBAN, TR, ending in 1 3 2 6"
+validateIban(value.iban).status; // "valid"
+safeParseIban("not-an-iban").ok; // false
+getIbanCountryMeta("TR").ibanLength; // 26
+getIbanCountries().length; // registry country count
+getIbanRegistryInfo().release; // pinned SWIFT registry release
+
+<IbanInput maskOnBlur onValueChange={(next) => next?.iban} />;
+```
+
+The domain also exports normalization, checksum, last-four, input-state,
+lifecycle, selection, and headless-hook helpers plus their public option/state
+types. Input accepts incomplete drafts while editing, validates a terminal
+length on blur, and controls native selection only while acknowledging inserted
+group separators. A valid result confirms syntax, country structure, and MOD
+97-10 only; it does not confirm account existence, ownership, or reachability.
+See [IBAN](IBAN.md) for the registry and data-handling contract.
+
 ## Input
 
 ```tsx
@@ -331,4 +440,6 @@ module is unavailable.
 - `expo-numerator/unit`
 - `expo-numerator/phone`
 - `expo-numerator/input`
+- `expo-numerator/payment-card`
+- `expo-numerator/iban`
 - `expo-numerator/expo`

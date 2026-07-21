@@ -10,6 +10,75 @@
 
 ### 💡 Others
 
+## 0.1.6 - 2026-07-21
+
+### 🛠 Breaking changes
+
+### 🎉 New features
+
+- Added provider-neutral payment-card summaries, last-four masking, expiry
+  formatting/checks, Unicode digit normalization, generic grouping, and Luhn
+  checksum helpers through the root and `expo-numerator/payment-card` exports.
+- Added a styles-free native `PaymentCardInput` for number, `MM/YY`, and CVC
+  entry with autofill hints, caret-aware grouping, mask-on-blur, mandatory
+  secure CVC entry, and explicit clear/focus/blur controls.
+- Added an intentionally explicit `readSensitiveDetails()` handle while
+  keeping ordinary state callbacks limited to brand, last four, digit counts,
+  field status, expiry metadata, and checksum state.
+- Added an optional consumer-owned brand presentation resolver without a
+  bundled BIN/IIN database; it receives at most eight prefix digits and the PSP
+  remains authoritative.
+- Added an Expo SDK 57 Payment Card Lab with Visa/American Express grouping,
+  safe card-on-file display, redacted state, clear/handoff behavior, screenshot
+  prevention, and iOS app-switcher protection.
+- Added `expo-numerator/iban` with canonical parsing, safe parsing, formatting,
+  masking, accessible last-four output, country structure validation, and
+  incremental MOD 97-10 checksum validation.
+- Added a styles-free `IbanInput`, headless hook, and pure input state helpers
+  with Unicode digit normalization, four-character grouping, caret preservation,
+  controlled/uncontrolled values, lifecycle state, and opt-in mask-on-blur.
+- Pinned country length and BBAN rules to SWIFT ISO 13616 IBAN Registry Release
+  102 (June 2026) with public snapshot metadata.
+
+### 🐛 Bug fixes
+
+- Stabilized the Payment Card Lab field layout so content-sized card digits no
+  longer move number, expiry, or CVC fields between wrapped rows.
+- Changed formatted card/expiry caret handling from continuously controlled
+  selection to transient separator acknowledgement, preventing stale native
+  selection events from dropping or relocating digits during fast entry.
+- Prevented callback-history PAN reconstruction by withholding rolling last
+  four/checksum values until completion, and deduplicated semantically unchanged
+  redacted callbacks.
+- Added explicit validation for ambiguous generic card lengths so intermediate
+  Luhn matches remain potentially valid instead of completing prematurely.
+- Normalized `MM/YYYY`, digit-only full-year, `YYYY-MM`, and Unicode expiry
+  autofill values to the canonical `MM/YY` display while preserving the
+  five-digit draft during continuous `MMYYYY` entry.
+- Ignored platform-generated empty native echoes after masked PAN and secure
+  CVC blur so focus transitions cannot erase already-entered sensitive state.
+- Preserved the React Native 0.72 peer boundary by guarding the newer iOS
+  keyboard-shortcut control prop at runtime.
+
+### 💡 Others
+
+- Added payment-card replay, sensitive-data negative checks, focused Jest
+  coverage, exact public API manifests, CJS/ESM/declaration/package smoke, and
+  release tarball coverage.
+- Added a public security guide covering PCI boundaries, masking versus
+  truncation, provider-owned field recommendations, storage/logging
+  prohibitions, explicit PSP handoff, and app-owned screen protection.
+- Added a schema-validated EAS workflow and shared Maestro flow for Android
+  Emulator and iOS Simulator card-entry, redaction, autofill, handoff, and clear
+  verification without screen recording.
+- Added the machine-readable payment-card replay report to release-candidate
+  artifacts.
+- Added a payment-card maintainer skill so future changes preserve redaction,
+  secure CVC, no-storage, no-gateway, and provider-owned-field rules.
+- Added an IBAN showcase route, focused tests, registry integrity gate, replay
+  scenarios, bundle/public API checks, package smoke coverage, and maintainer
+  guidance.
+
 ## 0.1.4 - 2026-07-20
 
 ### 🛠 Breaking changes

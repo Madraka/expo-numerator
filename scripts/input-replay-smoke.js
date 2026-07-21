@@ -238,6 +238,32 @@ const scenarios = [
       errorCode: null,
     },
   },
+  {
+    name: "IBAN profile normalizes Unicode digits and groups without caret drift",
+    profile: { type: "iban", options: {} },
+    steps: [{ type: "ibanTextChange", text: "tr٣٣٠٠٠٦١٠٠٥" }],
+    expected: {
+      text: "TR33 0006 1005",
+      value: null,
+      selection: { start: 14, end: 14 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
+    name: "IBAN profile emits a checksum-valid canonical value",
+    profile: { type: "iban", options: {} },
+    steps: [
+      { type: "ibanTextChange", text: "TR330006100519786457841326" },
+    ],
+    expected: {
+      text: "TR33 0006 1005 1978 6457 8413 26",
+      value: "TR330006100519786457841326",
+      selection: { start: 32, end: 32 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
 ];
 
 function main() {
@@ -279,6 +305,12 @@ function replayScenario(scenario) {
         step.text,
         options,
       );
+    } else if (step.type === "ibanTextChange") {
+      state = numerator.applyIbanInputNativeTextChange(
+        state,
+        step.text,
+        options,
+      );
     } else if (step.type === "edit") {
       state = numerator.applyNumberInputEdit(state, step.edit, options);
     } else if (step.type === "blur") {
@@ -302,6 +334,10 @@ function replayScenario(scenario) {
 function createScenarioInputState(scenario, options) {
   if (scenario.profile?.type === "phone") {
     return numerator.createPhoneInputState(options);
+  }
+
+  if (scenario.profile?.type === "iban") {
+    return numerator.createIbanInputState(options);
   }
 
   return numerator.createNumberInputState(options);
@@ -338,6 +374,10 @@ function getScenarioOptions(scenario) {
     return scenario.profile.options ?? {};
   }
 
+  if (scenario.profile.type === "iban") {
+    return scenario.profile.options ?? {};
+  }
+
   throw new Error(`Unknown profile type: ${scenario.profile.type}`);
 }
 
@@ -346,7 +386,10 @@ function serializeState(state) {
     text: state.text,
     value: getNumericValueText(state.value),
     selection: state.selection,
-    isValid: state.isValid,
+    isValid:
+      typeof state.isValid === "boolean"
+        ? state.isValid
+        : state.isPotentiallyValid,
     errorCode: state.error?.code ?? null,
   };
 }
@@ -362,6 +405,10 @@ function getNumericValueText(value) {
 
   if (value.kind === "phone") {
     return value.e164;
+  }
+
+  if (value.kind === "iban") {
+    return value.iban;
   }
 
   return value.value;

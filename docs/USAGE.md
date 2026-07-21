@@ -207,6 +207,120 @@ OTP length defaults to a six-digit minimum. Set
 provider-compatibility flows; keep MFA, recovery, and phone-change verification
 on six or more digits.
 
+## Payment Card Display and Entry
+
+Store provider tokens and redacted metadata, never full PAN or CVC:
+
+```ts
+import {
+  formatPaymentCardAccessibilityLabel,
+  formatPaymentCardSummary,
+  paymentCardSummary,
+} from "expo-numerator/payment-card";
+
+const storedDisplay = paymentCardSummary({
+  brand: "Visa",
+  last4: "4242",
+  expiryMonth: 12,
+  expiryYear: 2030,
+});
+
+formatPaymentCardSummary(storedDisplay);
+formatPaymentCardAccessibilityLabel(storedDisplay);
+```
+
+Prefer your PSP's provider-owned native field for production collection. A
+custom card form changes the application's sensitive-data boundary and does
+not make it PCI compliant. If custom native entry is required, ordinary state
+remains redacted:
+
+```tsx
+import { PaymentCardInput } from "expo-numerator/payment-card";
+
+<PaymentCardInput
+  onInputStateChange={(state) => {
+    state.number.last4;
+    state.securityCode.digitCount;
+    state.isStructurallyValid;
+  }}
+/>;
+```
+
+When arranging the three fields in a wrapping row, give the number field a
+stable width or `flexBasis: "100%"`; content-sized inputs can otherwise move
+between rows as formatted digits are added. See the complete responsive layout
+in [Payment Card Security](PAYMENT_CARD_SECURITY.md#stable-field-layout).
+
+The following is the explicit sensitive boundary. Never log, persist, cache,
+or navigate with the result of `readSensitiveDetails()`. Send it directly to
+your PSP and clear it in `finally`:
+
+```tsx
+import { useRef } from "react";
+import {
+  PaymentCardInput,
+  type PaymentCardInputHandle,
+} from "expo-numerator/payment-card";
+
+function PaymentForm() {
+  const cardRef = useRef<PaymentCardInputHandle>(null);
+
+  async function submit() {
+    const validation = cardRef.current?.validate();
+    if (!validation?.isStructurallyValid) return;
+
+    const details = cardRef.current?.readSensitiveDetails();
+    if (!details) return;
+
+    try {
+      await tokenizeWithYourPsp(details);
+    } finally {
+      cardRef.current?.clear();
+    }
+  }
+
+  return <PaymentCardInput ref={cardRef} />;
+}
+```
+
+See [Payment Card Security](PAYMENT_CARD_SECURITY.md) for PCI scope, masking
+versus truncation, screen protection, and application responsibilities.
+
+## IBAN Entry and Display
+
+Use the canonical value for transfer workflows and mask it when a full account
+identifier is not needed on screen:
+
+```tsx
+import {
+  IbanInput,
+  formatIban,
+  maskIban,
+  safeParseIban,
+} from "expo-numerator/iban";
+
+const result = safeParseIban("TR33 0006 1005 1978 6457 8413 26");
+
+if (result.ok) {
+  formatIban(result.value);
+  maskIban(result.value);
+}
+
+<IbanInput
+  maskOnBlur
+  onValueChange={(value, state) => {
+    value?.iban;
+    state.status;
+  }}
+/>;
+```
+
+The input normalizes Unicode digits, uppercases letters, groups by four, and
+preserves caret intent across inserted separators. Registry structure and MOD
+97-10 checksum success do not prove account existence or ownership. Keep full
+IBANs out of logs, analytics, crash reports, and route parameters. See
+[IBAN](IBAN.md) for the complete boundary and pinned registry policy.
+
 ## Digit Normalization
 
 ```ts
@@ -222,6 +336,8 @@ numbering systems.
 import { addDecimal } from "expo-numerator/core";
 import { formatNumber } from "expo-numerator/format";
 import { parsePhone } from "expo-numerator/phone";
+import { paymentCardSummary } from "expo-numerator/payment-card";
+import { parseIban } from "expo-numerator/iban";
 import { safeParseNumber } from "expo-numerator/parse";
 ```
 

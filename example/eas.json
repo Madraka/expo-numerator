@@ -1,0 +1,13 @@
+{
+  "build": {
+    "payment-card-e2e": {
+      "distribution": "internal",
+      "android": {
+        "buildType": "apk"
+      },
+      "ios": {
+        "simulator": true
+      }
+    }
+  }
+}

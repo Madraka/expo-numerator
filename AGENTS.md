@@ -21,6 +21,8 @@ details, use `skills/README.md`.
    - `skills/maintainer/expo-numerator-locale-format-parse/SKILL.md`
    - `skills/maintainer/expo-numerator-unit/SKILL.md`
    - `skills/maintainer/expo-numerator-phone/SKILL.md`
+   - `skills/maintainer/expo-numerator-payment-card/SKILL.md`
+   - `skills/maintainer/expo-numerator-iban/SKILL.md`
    - `skills/maintainer/expo-numerator-expo-example/SKILL.md`
    - `skills/maintainer/expo-numerator-package-release/SKILL.md`
 4. `docs/ROADMAP.md`
