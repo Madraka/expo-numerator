@@ -99,6 +99,23 @@ npm run example:expo-check
 npm run showcase:contract
 ```
 
+For payment-card release validation, boot an iOS Simulator and Android
+Emulator, install release builds, and run the shared Maestro flow from the
+package root:
+
+```sh
+npm --prefix example run ios -- --configuration Release
+npm --prefix example run android -- --variant release
+npm run payment-card:native-e2e
+```
+
+Use `npm run payment-card:native-e2e:ios` or
+`npm run payment-card:native-e2e:android` to run one platform at a time. The
+runner automatically uses Android Studio's bundled Java when the system Java is
+too old for Maestro. `IOS_UDID` and `ANDROID_SERIAL` can select a specific
+booted virtual device. Hosted EAS Maestro automation is optional and is not a
+release prerequisite.
+
 For release-quality handoff from the package root, run the broader gates:
 
 ```sh

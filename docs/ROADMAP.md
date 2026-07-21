@@ -27,8 +27,8 @@ under `docs/private/` or another ignored local path.
 - SWIFT-registry-backed IBAN normalization, country structure and MOD 97-10
   checksum validation, safe display/masking, and caret-safe native input.
 - Expo SDK 57 payment-card security lab with route-owned screen/app-switcher
-  protection, dedicated replay/security hardening gates, and a shared Android/
-  iOS Maestro release flow.
+  protection, dedicated replay/security hardening gates, and a shared local
+  Android/iOS Maestro release flow with optional EAS automation.
 - Expo integration helpers, provider/hook, optional localization lookup, and
   crash-safe native metadata fallbacks.
 - Domain subpath exports and package smoke checks for CJS, ESM, declarations,

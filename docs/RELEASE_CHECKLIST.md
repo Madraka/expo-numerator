@@ -36,10 +36,21 @@ npm run prepublishOnly
 npm pack --dry-run
 ```
 
-For payment-card releases, also run `Payment Card Native E2E` from the Expo
-project (or add the `native-e2e` label to the release pull request) and require
-both Android Emulator and iOS Simulator Maestro jobs to pass. The one-time EAS
-project link must be completed from `example/` before this cloud gate can run.
+For payment-card releases, require the shared Maestro flow to pass on both a
+local Android Emulator and a local iOS Simulator. Build and install release
+variants of the example app, keep both virtual devices booted, then run:
+
+```sh
+npm --prefix example run ios -- --configuration Release
+npm --prefix example run android -- --variant release
+npm run payment-card:native-e2e
+```
+
+The platform-specific commands `payment-card:native-e2e:ios` and
+`payment-card:native-e2e:android` may be run separately. A successful native
+build alone does not replace the Maestro behavior gate. The EAS `Payment Card
+Native E2E` workflow remains an optional hosted equivalent when its runner plan
+is available; EAS access is not required for a release.
 
 ## Package Contract
 
@@ -105,10 +116,13 @@ project link must be completed from `example/` before this cloud gate can run.
 - `Release Candidate` is manually triggered with a `release_tag` input. It runs
   `npm run prepublishOnly`, emits machine-readable value/input/payment-card/
   benchmark reports as artifacts, and performs an npm pack dry-run.
-- `example/.eas/workflows/payment-card-e2e.yml` builds an internal Android APK
-  and iOS Simulator app in parallel, then runs the same no-screen-recording
-  Maestro flow on nested-virtualization Linux and macOS runners. It is manually
-  triggerable and can be requested on a pull request with `native-e2e`.
+- `scripts/run-payment-card-native-e2e.js` runs the shared no-screen-recording
+  Maestro flow against installed release builds on a booted Android Emulator
+  and iOS Simulator. `ANDROID_SERIAL` and `IOS_UDID` can select explicit local
+  devices.
+- `example/.eas/workflows/payment-card-e2e.yml` is an optional hosted version of
+  the same gate. It builds Android and iOS in parallel and runs Maestro when the
+  Expo account has access to hosted Maestro runners.
 - `Publish` runs only for tags matching `v*.*.*`. The tag must match
   `package.json` as `v${version}` because `release:check` reads
   `GITHUB_REF_NAME`. It runs the full release gate, creates a tarball, publishes
@@ -124,8 +138,9 @@ project link must be completed from `example/` before this cloud gate can run.
 3. Update `CHANGELOG.md` release notes.
 4. Run `npm run prepublishOnly`.
 5. Run `npm run release:check`.
-6. For payment-card changes, run the EAS `Payment Card Native E2E` workflow and
-   confirm both platforms pass.
+6. For payment-card changes, run `npm run payment-card:native-e2e` against
+   locally installed release builds and confirm both platforms pass. The EAS
+   workflow is optional.
 7. Commit the version and release-note changes.
 8. Create and push the matching tag, for example `git tag v0.1.1 && git push origin v0.1.1`.
 9. Confirm the `Publish` workflow completes and the npm/GitHub release artifacts match.

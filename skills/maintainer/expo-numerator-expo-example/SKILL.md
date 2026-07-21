@@ -31,4 +31,5 @@ npm run example:typecheck
 npm run example:doctor
 npm run example:expo-check
 npm run showcase:contract
+npm run payment-card:native-e2e
 ```

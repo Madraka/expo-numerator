@@ -18,6 +18,7 @@ const requiredFiles = [
   "scripts/check-phone-metadata.js",
   "scripts/generate-phone-metadata.js",
   "scripts/check-iban-registry.js",
+  "scripts/run-payment-card-native-e2e.js",
   "scripts/phone-metadata-source.json",
   "README.md",
   "CHANGELOG.md",
@@ -54,6 +55,7 @@ function main() {
   const failures = [
     ...checkPackageMetadata(),
     ...checkLockfileVersion(),
+    ...checkAndroidVersion(),
     ...checkRequiredFiles(),
     ...checkPublicDocs(),
     ...checkPublishWorkflow(),
@@ -67,6 +69,27 @@ function main() {
   }
 
   console.log(`Release readiness passed for v${packageJson.version}.`);
+}
+
+function checkAndroidVersion() {
+  const source = fs.readFileSync(
+    path.join(repoRoot, "android/build.gradle"),
+    "utf8"
+  );
+  const failures = [];
+
+  for (const expected of [
+    `version = '${packageJson.version}'`,
+    `versionName "${packageJson.version}"`,
+  ]) {
+    if (!source.includes(expected)) {
+      failures.push(
+        `android/build.gradle must match package version: ${expected}`
+      );
+    }
+  }
+
+  return failures;
 }
 
 function checkPublicDocs() {
@@ -259,6 +282,10 @@ function checkTarballContents() {
 
   if ([...packedFiles].some((file) => file.startsWith("src/__tests__/"))) {
     failures.push("npm pack must not include src/__tests__");
+  }
+
+  if ([...packedFiles].some((file) => file.startsWith("android/build/"))) {
+    failures.push("npm pack must not include android/build intermediates");
   }
 
   if ([...packedFiles].some((file) => file.startsWith("docs/private/"))) {

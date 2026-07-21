@@ -349,17 +349,25 @@ function assertPaymentCardLayout(failures) {
 }
 
 function assertPaymentCardNativeE2E(failures) {
+  const packageFile = path.join(repoRoot, "package.json");
+  const localRunnerFile = path.join(
+    repoRoot,
+    "scripts/run-payment-card-native-e2e.js"
+  );
   const easConfigFile = path.join(repoRoot, "example/eas.json");
   const workflowFile = path.join(
     repoRoot,
     "example/.eas/workflows/payment-card-e2e.yml"
   );
-  const flowFile = path.join(
-    repoRoot,
-    "example/.maestro/payment-card.yml"
-  );
+  const flowFile = path.join(repoRoot, "example/.maestro/payment-card.yml");
 
-  for (const file of [easConfigFile, workflowFile, flowFile]) {
+  for (const file of [
+    packageFile,
+    localRunnerFile,
+    easConfigFile,
+    workflowFile,
+    flowFile,
+  ]) {
     if (!fs.existsSync(file)) {
       failures.push(`Missing payment-card native E2E file: ${relative(file)}`);
       return;
@@ -367,11 +375,40 @@ function assertPaymentCardNativeE2E(failures) {
   }
 
   const easConfig = JSON.parse(read(easConfigFile));
+  const packageConfig = JSON.parse(read(packageFile));
+  const localRunner = read(localRunnerFile);
   const workflow = read(workflowFile);
   const flow = read(flowFile);
 
+  for (const script of [
+    "payment-card:native-e2e",
+    "payment-card:native-e2e:android",
+    "payment-card:native-e2e:ios",
+  ]) {
+    if (packageConfig.scripts?.[script] === undefined) {
+      failures.push(
+        `package.json is missing local native E2E script: ${script}`
+      );
+    }
+  }
+
+  for (const expected of [
+    'requestedPlatform === "all" || requestedPlatform === "ios"',
+    'requestedPlatform === "all" || requestedPlatform === "android"',
+    ".maestro/payment-card.yml",
+    "--udid",
+  ]) {
+    if (!localRunner.includes(expected)) {
+      failures.push(
+        `Payment-card local native E2E runner is missing: ${expected}`
+      );
+    }
+  }
+
   if (easConfig.build?.["payment-card-e2e"] === undefined) {
-    failures.push("example/eas.json is missing payment-card-e2e build profile.");
+    failures.push(
+      "example/eas.json is missing payment-card-e2e build profile."
+    );
   }
 
   for (const expected of [

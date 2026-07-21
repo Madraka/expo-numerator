@@ -59,6 +59,10 @@
   CVC blur so focus transitions cannot erase already-entered sensitive state.
 - Preserved the React Native 0.72 peer boundary by guarding the newer iOS
   keyboard-shortcut control prop at runtime.
+- Aligned Android library/versionName metadata with `0.1.6` and added a release
+  guard so future package bumps cannot leave native metadata behind.
+- Excluded Android build intermediates from npm tarballs and locked that
+  boundary in the release-readiness check.
 
 ### 💡 Others
 
@@ -68,9 +72,10 @@
 - Added a public security guide covering PCI boundaries, masking versus
   truncation, provider-owned field recommendations, storage/logging
   prohibitions, explicit PSP handoff, and app-owned screen protection.
-- Added a schema-validated EAS workflow and shared Maestro flow for Android
-  Emulator and iOS Simulator card-entry, redaction, autofill, handoff, and clear
-  verification without screen recording.
+- Added a shared local Maestro release runner for Android Emulator and iOS
+  Simulator card-entry, redaction, autofill, handoff, and clear verification
+  without screen recording; the schema-validated EAS workflow remains an
+  optional hosted equivalent rather than a release prerequisite.
 - Added the machine-readable payment-card replay report to release-candidate
   artifacts.
 - Added a payment-card maintainer skill so future changes preserve redaction,

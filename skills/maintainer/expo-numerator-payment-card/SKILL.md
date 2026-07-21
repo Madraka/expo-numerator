@@ -62,6 +62,7 @@ npm run typecheck
 npm test -- --runInBand src/__tests__/payment-card
 npm run payment-card:replay
 npm run payment-card:security
+npm run payment-card:native-e2e
 npm run api:surface
 npm run showcase:contract
 npm run package:smoke

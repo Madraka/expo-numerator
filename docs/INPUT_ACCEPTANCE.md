@@ -229,6 +229,16 @@ The payment-card replay report contains only group sizes, last four, field
 status, sensitive-value lengths, and clear state. It never emits a complete
 test PAN or CVC.
 
+For the native payment-card release gate, install release builds of the example
+on a booted Android Emulator and iOS Simulator, then run:
+
+```sh
+npm run payment-card:native-e2e
+```
+
+This executes `example/.maestro/payment-card.yml` locally on both platforms.
+The EAS workflow is an optional hosted equivalent, not a release dependency.
+
 ## Manual Device Matrix
 
 Run the example app on iOS and Android and verify:
