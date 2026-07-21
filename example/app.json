@@ -36,6 +36,13 @@
           "backgroundColor": "#ffffff"
         }
       ]
-    ]
+    ],
+    "extra": {
+      "router": {},
+      "eas": {
+        "projectId": "586ba39a-a191-4780-b0f3-e94ab4d12ba3"
+      }
+    },
+    "owner": "halilesen"
   }
 }
