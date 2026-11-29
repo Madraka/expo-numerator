@@ -32,6 +32,11 @@ concurrency:
 env:
   CI: "1"
   EXPO_NO_TELEMETRY: "1"
+  # Hosted macOS runners occasionally time out on registry reads; retry
+  # fetches instead of failing the whole native run.
+  npm_config_fetch_retries: "5"
+  npm_config_fetch_retry_mintimeout: "20000"
+  npm_config_fetch_retry_maxtimeout: "120000"
 
 jobs:
   android:
