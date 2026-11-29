@@ -82,7 +82,8 @@ tags:
 - scrollUntilVisible:
     element:
       id: expo-numerator-card-handoff
-    direction: DOWN
+    # The handoff button sits above the redacted state line on the page.
+    direction: UP
     centerElement: true
     visibilityPercentage: 50
     timeout: 60000
