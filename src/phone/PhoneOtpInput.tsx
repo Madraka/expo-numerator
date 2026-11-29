@@ -90,6 +90,9 @@ export const PhoneOtpInput: ForwardRefExoticComponent<
       onVerificationStateChange,
     });
     const lastCompletedCodeRef = useRef<string | null>(null);
+    // In controlled mode the change handler already reported the next state;
+    // skip the effect when the parent echoes that same state back.
+    const lastEmittedStateRef = useRef<string | null>(null);
     const publicState = useMemo(
       () => toPhoneVerificationState(current),
       [
@@ -119,6 +122,13 @@ export const PhoneOtpInput: ForwardRefExoticComponent<
     }, [onCodeChange, onComplete, onVerificationStateChange]);
 
     useEffect(() => {
+      const signature = JSON.stringify(publicState);
+
+      if (lastEmittedStateRef.current === signature) {
+        return;
+      }
+
+      lastEmittedStateRef.current = signature;
       callbackRef.current.onVerificationStateChange?.(publicState);
       callbackRef.current.onCodeChange?.(publicState.code, publicState);
 
@@ -143,7 +153,9 @@ export const PhoneOtpInput: ForwardRefExoticComponent<
       ref,
       autoComplete,
       keyboardType,
-      maxLength: current.codeLength,
+      // Leave room for pasted separators ("123 456", "123-456"); the code is
+      // reduced to its digits and truncated in JavaScript.
+      maxLength: current.codeLength * 2 + 2,
       textContentType,
       value: current.code,
       onBlur: (event) => {
@@ -155,6 +167,9 @@ export const PhoneOtpInput: ForwardRefExoticComponent<
         if (verificationState === undefined) {
           internal.setCode(text);
         } else {
+          lastEmittedStateRef.current = JSON.stringify(
+            toPhoneVerificationState(next),
+          );
           onVerificationStateChange?.(next);
           onCodeChange?.(next.code, next);
 
