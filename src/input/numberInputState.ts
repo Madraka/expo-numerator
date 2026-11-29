@@ -23,6 +23,8 @@ import { normalizeUnitCode } from "../unit/unitRegistry";
 
 const DEFAULT_SELECTION: TextSelection = Object.freeze({ start: 0, end: 0 });
 const INPUT_SPACE_PATTERN = /[\s\u00a0\u202f]/g;
+// The Arabic decimal separator is always a decimal, never grouping.
+const ARABIC_DECIMAL_PLACEHOLDER = "\u066b";
 
 export function createNumberInputState(
   options: NumberInputOptions = {},
@@ -49,6 +51,15 @@ export function applyNumberInputText(
   }
 
   const sanitized = sanitizeNumberInputText(text, options);
+
+  // An edit that would exceed maxInputLength keeps the previous text rather
+  // than silently dropping trailing digits (typing "9" at the start of a full
+  // "12345" must not produce "91234"). Pasting into an empty field still
+  // truncates to the limit.
+  if (state.text.length > 0 && exceedsMaxInputLength(text, options)) {
+    return state;
+  }
+
   const formatted = formatTextWhileEditing(sanitized, options);
   const sanitizedCaret = getSanitizedCaret(text, selection.end, options);
   const caret = getFormattedEditingCaret(
@@ -341,7 +352,7 @@ function getDigitEntryParseText(
   options: NumberInputOptions,
 ): string {
   const symbols = getLocaleSymbols({ locale: options.locale });
-  const normalized = normalizeDigits(text).replace(INPUT_SPACE_PATTERN, "");
+  const normalized = normalizeInputCharacters(text);
   const maxInputLength =
     options.maxInputLength ?? DEFAULT_MAX_DECIMAL_INPUT_LENGTH;
   const digits = Array.from(normalized)
@@ -451,10 +462,10 @@ export function sanitizeNumberInputText(
   options: NumberInputOptions = {},
 ): string {
   const symbols = getLocaleSymbols({ locale: options.locale });
-  const normalized = normalizeDigits(text).replace(INPUT_SPACE_PATTERN, "");
+  const normalized = normalizeInputCharacters(text);
   const maxInputLength =
     options.maxInputLength ?? DEFAULT_MAX_DECIMAL_INPUT_LENGTH;
-  const minusSigns = new Set([symbols.minusSign, "-"]);
+  const minusSigns = new Set([symbols.minusSign, "-", "\u2212"]);
   let hasMinus = false;
   let hasDiscardedFraction = false;
   let output = "";
@@ -500,6 +511,31 @@ export function sanitizeNumberInputText(
   return hasMinus ? `${symbols.minusSign}${constrained}` : constrained;
 }
 
+/**
+ * NFKC maps full-width IME input ("１２３．４５", "，") to ASCII and native
+ * digits become ASCII; the Arabic thousands separator U+066C is dropped and
+ * the Arabic decimal separator U+066B is kept as an unambiguous decimal.
+ */
+function normalizeInputCharacters(text: string): string {
+  return normalizeDigits(text.normalize("NFKC"))
+    .replace(/\u066c/g, "")
+    .replace(INPUT_SPACE_PATTERN, "");
+}
+
+function exceedsMaxInputLength(
+  text: string,
+  options: NumberInputOptions,
+): boolean {
+  const maxInputLength =
+    options.maxInputLength ?? DEFAULT_MAX_DECIMAL_INPUT_LENGTH;
+  const uncapped = sanitizeNumberInputText(text, {
+    ...options,
+    maxInputLength: Number.MAX_SAFE_INTEGER,
+  });
+
+  return uncapped.replace(/^-/, "").length > maxInputLength;
+}
+
 function getEditableDecimalSeparator(
   characters: readonly string[],
   index: number,
@@ -507,7 +543,12 @@ function getEditableDecimalSeparator(
 ): string | null {
   const symbols = getLocaleSymbols({ locale: options.locale });
   const character = characters[index]!;
-  const decimalSeparators = new Set([symbols.decimal, ".", ","]);
+  const decimalSeparators = new Set([
+    symbols.decimal,
+    ".",
+    ",",
+    ARABIC_DECIMAL_PLACEHOLDER,
+  ]);
 
   if (!decimalSeparators.has(character)) {
     return null;
@@ -755,7 +796,10 @@ function formatTextWhileEditing(
     return text;
   }
 
-  return `${sign}${applyGrouping(integer, symbols.grouping)}${fraction}`;
+  // Grouping redundant leading zeros would show "0,001,234"; keep one zero.
+  const significantInteger = integer.replace(/^0+(?=\d)/, "");
+
+  return `${sign}${applyGrouping(significantInteger, symbols.grouping)}${fraction}`;
 }
 
 function getFormattedEditingCaret(
@@ -916,6 +960,14 @@ function getModeFormatOptions(options: NumberInputOptions): NumberInputOptions {
   } catch {
     return options;
   }
+}
+
+/** Numeric equality used by the input components to skip no-op callbacks. */
+export function numberInputValuesEqual(
+  left: NumericValue | null,
+  right: NumericValue | null,
+): boolean {
+  return numericValuesEqual(left, right);
 }
 
 function numericValuesEqual(
