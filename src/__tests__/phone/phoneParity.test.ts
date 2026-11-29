@@ -1,6 +1,7 @@
 import {
   formatPhone,
   getPhoneExampleNumber,
+  isMobileEligiblePhoneNumber,
   parsePhone,
   safeParsePhone,
 } from "../../index";
@@ -144,5 +145,85 @@ describe("phone libphonenumber parity", () => {
         ours.countryCallingCode,
       );
     }
+  });
+});
+
+describe("phone region and type parity with google-libphonenumber", () => {
+  // Known differences caused by the pinned metadata snapshot being newer than
+  // the google-libphonenumber oracle (Western Sahara shares +212 with Morocco).
+  const SNAPSHOT_REGION_DIFFERENCES = new Set(["+212528812345"]);
+
+  it("resolves region, validity and type for every example number", () => {
+    const mismatches: string[] = [];
+    let checked = 0;
+
+    for (const region of googlePhoneUtil.getSupportedRegions() as string[]) {
+      for (const typeValue of Object.values(googleType) as number[]) {
+        const example = googlePhoneUtil.getExampleNumberForType(
+          region,
+          typeValue,
+        );
+
+        if (!example) {
+          continue;
+        }
+
+        const e164 = googlePhoneUtil.format(example, googleFormat.E164);
+        const value = parsePhone(e164, { validationMode: "possible" });
+        const expectedRegion = googlePhoneUtil.getRegionCodeForNumber(example);
+        const expectedValid = googlePhoneUtil.isValidNumber(example);
+        const expectedType = GOOGLE_TYPE_TO_PHONE_TYPE.get(
+          googlePhoneUtil.getNumberType(example),
+        );
+
+        checked += 1;
+
+        if (
+          value.region !== expectedRegion &&
+          !SNAPSHOT_REGION_DIFFERENCES.has(e164)
+        ) {
+          mismatches.push(
+            `${e164} region ${value.region} != ${expectedRegion}`,
+          );
+        }
+
+        if (value.isValid !== expectedValid) {
+          mismatches.push(`${e164} valid ${value.isValid} != ${expectedValid}`);
+        } else if (
+          expectedValid &&
+          (value.type ?? "UNKNOWN") !== expectedType
+        ) {
+          mismatches.push(`${e164} type ${value.type} != ${expectedType}`);
+        }
+      }
+    }
+
+    expect(checked).toBeGreaterThan(1000);
+    expect(mismatches).toEqual([]);
+  });
+
+  it("keeps national input that starts with the calling-code digits national", () => {
+    const cases = [
+      ["IN", "9123456789", "+919123456789"],
+      ["IT", "3912345678", "+393912345678"],
+      ["DE", "4912345678", "+494912345678"],
+      ["BR", "55961234567", "+5555961234567"],
+      ["TR", "905012345678", "+905012345678"],
+    ] as const;
+
+    for (const [region, input, expected] of cases) {
+      expect(
+        parsePhone(input, { defaultRegion: region, validationMode: "possible" })
+          .e164,
+      ).toBe(expected);
+    }
+  });
+
+  it("does not treat NANP toll-free or premium-rate numbers as mobile", () => {
+    expect(isMobileEligiblePhoneNumber("+19002123456")).toBe(false);
+    expect(isMobileEligiblePhoneNumber("+18002123456")).toBe(false);
+    expect(isMobileEligiblePhoneNumber("+12015550123")).toBe(true);
+    expect(parsePhone("+12015550123").region).toBe("US");
+    expect(parsePhone("+447781123456").region).toBe("GG");
   });
 });

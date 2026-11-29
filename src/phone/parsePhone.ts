@@ -173,10 +173,7 @@ function getNationalSignificantNumber(
   digits: string,
   meta: GeneratedPhoneCountryMeta,
 ): string {
-  if (
-    digits.startsWith(meta.countryCallingCode) &&
-    isPossibleLength(digits.length - meta.countryCallingCode.length, meta)
-  ) {
+  if (shouldStripDefaultCallingCode(digits, meta)) {
     return digits.slice(meta.countryCallingCode.length);
   }
 
@@ -199,6 +196,63 @@ function getNationalSignificantNumber(
   return digits;
 }
 
+/**
+ * Mirrors libphonenumber's `maybeExtractCountryCode` for national input that
+ * starts with the default region's calling code: the code is only stripped
+ * when the full digits are not a valid national number but the remainder is,
+ * or when the full digits are too long. Otherwise an Indian mobile such as
+ * "9123456789" would be misread as "+91 23456789".
+ */
+function shouldStripDefaultCallingCode(
+  digits: string,
+  meta: GeneratedPhoneCountryMeta,
+): boolean {
+  const callingCode = meta.countryCallingCode;
+
+  if (!digits.startsWith(callingCode) || digits.length === callingCode.length) {
+    return false;
+  }
+
+  const potential = stripNationalPrefix(digits.slice(callingCode.length), meta);
+  const fullMatches = matchesNationalNumber(digits, meta);
+  const potentialMatches = matchesNationalNumber(potential, meta);
+  const maxLength = Math.max(...meta.possibleLengths);
+
+  return (!fullMatches && potentialMatches) || digits.length > maxLength;
+}
+
+function stripNationalPrefix(
+  digits: string,
+  meta: GeneratedPhoneCountryMeta,
+): string {
+  const prefix =
+    meta.nationalPrefixMode === "leading-zero"
+      ? "0"
+      : meta.nationalPrefixMode === "leading-eight"
+        ? "8"
+        : null;
+
+  if (
+    prefix !== null &&
+    digits.startsWith(prefix) &&
+    isPossibleLength(digits.length - prefix.length, meta)
+  ) {
+    return digits.slice(prefix.length);
+  }
+
+  return digits;
+}
+
+function matchesNationalNumber(
+  nationalNumber: string,
+  meta: GeneratedPhoneCountryMeta,
+): boolean {
+  return (
+    isPossibleLength(nationalNumber.length, meta) &&
+    matchesPattern(nationalNumber, meta.validPattern)
+  );
+}
+
 function createPhoneValue(
   countryCallingCode: string,
   nationalNumber: string,
@@ -216,55 +270,94 @@ function createPhoneValue(
     });
   }
 
-  const candidateMetas = getLeadingDigitCandidateMetas(
-    nationalNumber,
-    countryMetas,
-  );
-  const possibleMetas = candidateMetas.filter((meta) =>
+  const orderedMetas = orderByMainCountry(countryMetas);
+  const possibleMetas = orderedMetas.filter((meta) =>
     isPossibleLength(nationalNumber.length, meta),
   );
-  const validMetas = possibleMetas.filter((meta) =>
-    matchesPattern(nationalNumber, meta.validPattern),
-  );
-  const matchingMetas = validMetas.length > 0 ? validMetas : possibleMetas;
+  const preferredType =
+    preferredMeta === undefined
+      ? undefined
+      : getPhoneNumberType(nationalNumber, preferredMeta);
   const selectedMeta =
-    preferredMeta !== undefined && matchingMetas.includes(preferredMeta)
+    preferredMeta !== undefined && preferredType !== undefined
       ? preferredMeta
-      : (matchingMetas[0] ?? countryMetas[0]);
-  const isPossible = possibleMetas.length > 0;
-  const isValid = validMetas.length > 0;
-  const type = inferPhoneNumberType(nationalNumber, selectedMeta, isValid);
-  const possibleRegions = matchingMetas.map((meta) => meta.region);
+      : getRegionMetaForNumber(nationalNumber, orderedMetas);
+  const type =
+    selectedMeta === undefined
+      ? undefined
+      : selectedMeta === preferredMeta
+        ? preferredType
+        : getPhoneNumberType(nationalNumber, selectedMeta);
+  const isValid = selectedMeta !== undefined && type !== undefined;
+  // `possibleRegions` keeps its documented meaning: every region sharing the
+  // calling code whose general pattern accepts the number (NANP ambiguity
+  // stays visible), with the resolved region first.
+  const generalMatchRegions = orderedMetas
+    .filter((meta) => matchesNationalNumber(nationalNumber, meta))
+    .map((meta) => meta.region);
+  const fallbackMeta =
+    preferredMeta ?? possibleMetas[0] ?? orderedMetas[0] ?? undefined;
+  const regionMeta = selectedMeta ?? fallbackMeta;
 
   return {
     kind: "phone",
     e164: `+${countryCallingCode}${nationalNumber}`,
     countryCallingCode,
     nationalNumber,
-    region: selectedMeta?.region,
-    possibleRegions,
+    region: regionMeta?.region,
+    possibleRegions: moveToFront(
+      generalMatchRegions.length > 0
+        ? generalMatchRegions
+        : possibleMetas.map((meta) => meta.region),
+      regionMeta?.region,
+    ),
     type,
-    isPossible,
+    isPossible: possibleMetas.length > 0,
     isValid,
     isMobileEligible: type === "MOBILE" || type === "FIXED_LINE_OR_MOBILE",
   };
 }
 
-function getLeadingDigitCandidateMetas(
-  nationalNumber: string,
-  countryMetas: readonly GeneratedPhoneCountryMeta[],
-): readonly GeneratedPhoneCountryMeta[] {
-  const leadingMatches = countryMetas.filter(
-    (meta) =>
-      meta.leadingDigits !== undefined &&
-      matchesLeadingDigits(nationalNumber, meta.leadingDigits),
-  );
-
-  if (leadingMatches.length > 0) {
-    return leadingMatches;
+function moveToFront<T>(values: readonly T[], first: T | undefined): T[] {
+  if (first === undefined || !values.includes(first)) {
+    return [...values];
   }
 
-  return countryMetas;
+  return [first, ...values.filter((value) => value !== first)];
+}
+
+/** libphonenumber lists the main country of a shared calling code first. */
+function orderByMainCountry(
+  countryMetas: readonly GeneratedPhoneCountryMeta[],
+): readonly GeneratedPhoneCountryMeta[] {
+  return [...countryMetas].sort(
+    (left, right) =>
+      Number(right.mainCountryForCode === true) -
+      Number(left.mainCountryForCode === true),
+  );
+}
+
+/**
+ * Mirrors libphonenumber's `getRegionCodeForNumberFromRegionList`: a region
+ * with leading digits wins when they match; otherwise the first region (main
+ * country first) for which the number has a known type wins. Matching only the
+ * general pattern is not enough, because shared calling codes overlap.
+ */
+function getRegionMetaForNumber(
+  nationalNumber: string,
+  orderedMetas: readonly GeneratedPhoneCountryMeta[],
+): GeneratedPhoneCountryMeta | undefined {
+  for (const meta of orderedMetas) {
+    if (meta.leadingDigits !== undefined) {
+      if (matchesLeadingDigits(nationalNumber, meta.leadingDigits)) {
+        return meta;
+      }
+    } else if (getPhoneNumberType(nationalNumber, meta) !== undefined) {
+      return meta;
+    }
+  }
+
+  return undefined;
 }
 
 function assertPhoneValueAllowed(
@@ -299,28 +392,28 @@ function assertPhoneValueAllowed(
   });
 }
 
-function inferPhoneNumberType(
+/**
+ * Mirrors libphonenumber's `getNumberTypeHelper`. Returns `undefined` (the
+ * libphonenumber UNKNOWN type) when the number matches no type pattern, which
+ * also makes the number invalid for that region.
+ */
+function getPhoneNumberType(
   nationalNumber: string,
-  meta: GeneratedPhoneCountryMeta | undefined,
-  isValid: boolean,
+  meta: GeneratedPhoneCountryMeta,
 ): PhoneNumberType | undefined {
-  if (!isValid || meta === undefined) {
+  if (!matchesNationalNumber(nationalNumber, meta)) {
     return undefined;
   }
 
-  if (meta.nationalPrefixMode === "nanp") {
-    return "FIXED_LINE_OR_MOBILE";
-  }
-
   for (const phoneType of [
-    "TOLL_FREE",
     "PREMIUM_RATE",
+    "TOLL_FREE",
     "SHARED_COST",
     "VOIP",
+    "PERSONAL_NUMBER",
     "PAGER",
     "UAN",
     "VOICEMAIL",
-    "PERSONAL_NUMBER",
   ] as const) {
     const pattern = meta.typePatterns?.[phoneType];
 
@@ -329,28 +422,26 @@ function inferPhoneNumberType(
     }
   }
 
+  const fixedLinePattern = meta.typePatterns?.FIXED_LINE;
+  const mobilePattern = meta.typePatterns?.MOBILE ?? meta.mobilePattern;
   const matchesMobile =
-    meta.mobilePattern !== undefined &&
-    matchesPattern(nationalNumber, meta.mobilePattern);
-  const matchesFixedLine =
-    meta.typePatterns?.FIXED_LINE !== undefined &&
-    matchesPattern(nationalNumber, meta.typePatterns.FIXED_LINE);
+    mobilePattern !== undefined &&
+    matchesPattern(nationalNumber, mobilePattern);
 
-  if (matchesMobile && matchesFixedLine) {
-    return "FIXED_LINE_OR_MOBILE";
+  if (
+    fixedLinePattern !== undefined &&
+    matchesPattern(nationalNumber, fixedLinePattern)
+  ) {
+    return fixedLinePattern === mobilePattern || matchesMobile
+      ? "FIXED_LINE_OR_MOBILE"
+      : "FIXED_LINE";
   }
 
   if (matchesMobile) {
-    return meta.mobilePattern === meta.validPattern
-      ? "FIXED_LINE_OR_MOBILE"
-      : "MOBILE";
+    return "MOBILE";
   }
 
-  if (matchesFixedLine) {
-    return "FIXED_LINE";
-  }
-
-  return "FIXED_LINE";
+  return undefined;
 }
 
 function isPossibleLength(
