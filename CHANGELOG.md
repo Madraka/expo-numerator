@@ -4,6 +4,16 @@
 
 ### 🛠 Breaking changes
 
+### 🎉 New features
+
+### 🐛 Bug fixes
+
+### 💡 Others
+
+## 0.2.0 - 2026-11-29
+
+### 🛠 Breaking changes
+
 These are correctness fixes from the v0.2.0 milestone that change observable
 output or peer requirements:
 

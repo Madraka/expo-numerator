@@ -154,12 +154,14 @@ import { createExpoNumerator } from "expo-numerator/expo";
 
 ## Status
 
-`0.1.7` moves the package and example to Expo SDK 58 / React Native 0.88 and
-fixes data-integrity issues found in a full audit: number, money, phone and
-IBAN inputs keep values intact across blur, paste and controlled updates;
-phone region, type and formatting follow libphonenumber; unregistered locales
-and `parseMoney` no longer coerce values silently; and `PaymentCardInput`
-hardens its native boundary. See the [changelog](CHANGELOG.md) for details.
+`0.2.0` completes the correctness-hardening milestone on top of the Expo SDK
+58 baseline from `0.1.7`. Phone parsing and formatting now match libphonenumber
+exactly across all example numbers (including dialing prefixes, trunk prefixes
+and extensions); format, parse and unit output follows `Intl.NumberFormat`
+(native digits for ar-EG/fa-IR, compact rollover, money `signDisplay`, minimum
+grouping digits); decimal and money contracts reject silent coercion; and the
+peer floors are React Native 0.79+ and Expo SDK 53+. Behavior changes are listed
+in the [changelog](CHANGELOG.md).
 
 ## Development
 
