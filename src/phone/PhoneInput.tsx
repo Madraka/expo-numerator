@@ -52,6 +52,8 @@ export const PhoneInput: ForwardRefExoticComponent<
       includeNonGeographic,
       initialValue,
       maxInputLength,
+      // Consumed here so it is not forwarded to the native TextInput.
+      metadataProfile: _metadataProfile,
       onBlur,
       onChangeText,
       onFocus,

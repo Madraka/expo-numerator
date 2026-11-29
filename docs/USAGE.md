@@ -139,8 +139,15 @@ formatPhone(value, { format: "rfc3966" }); // "tel:+905012345678"
 Store phone numbers in E.164. Use national or international formatting only for
 display. Phone formatting is region-based, while locale affects country picker
 labels. `getPhoneMetadataInfo("lite" | "mobile" | "max")` exposes the ITU E.164
-and libphonenumber source snapshot plus profile size hints. Use `max` when you
-need stricter type/format parity; keep `lite` or `mobile` for default app input.
+and libphonenumber source snapshot (including its pinned release) plus profile
+size hints. All profiles currently parse and format with the same full table,
+so choosing `lite` or `mobile` does not make the bundle smaller yet.
+
+The phone table is the largest part of the package (about 50 KB gzip). The root
+`expo-numerator` entry re-exports the phone domain, and Metro does not
+tree-shake, so apps that only need decimals or money should import the domain
+subpaths (`expo-numerator/money`, `expo-numerator/format`,
+`expo-numerator/core`) to keep the phone table out of their bundle.
 
 Phone verification helpers only model the client-side state, OTP entry, and
 server contract:
