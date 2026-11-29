@@ -42,11 +42,27 @@ function buildEsmTree() {
       .join(esmRoot, relativePath)
       .replace(/\.js$/, ".mjs");
     const source = fs.readFileSync(filePath, "utf8");
-    const output = rewriteEsmSpecifiers(source);
+    const output = rewriteEsmSpecifiers(stripRuntimeComments(source, filePath));
 
     fs.mkdirSync(path.dirname(outputPath), { recursive: true });
     fs.writeFileSync(outputPath, output);
   }
+}
+
+// Runtime .mjs/.cjs files ship without comments: documentation lives in the
+// .d.ts declarations and the source, and the `sourceMappingURL` comments point
+// at .js.map files that are excluded from the npm tarball.
+function stripRuntimeComments(source, fileName) {
+  return ts
+    .transpileModule(source, {
+      compilerOptions: {
+        module: ts.ModuleKind.ESNext,
+        removeComments: true,
+        target: ts.ScriptTarget.ESNext,
+      },
+      fileName,
+    })
+    .outputText.replace(/^\/\/# sourceMappingURL=.*$/gm, "");
 }
 
 function buildCjsTree() {
@@ -65,6 +81,7 @@ function buildCjsTree() {
         esModuleInterop: true,
         jsx: ts.JsxEmit.React,
         module: ts.ModuleKind.CommonJS,
+        removeComments: true,
         target: ts.ScriptTarget.ES2020,
       },
       fileName: sourcePath,

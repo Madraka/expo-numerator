@@ -436,7 +436,7 @@ function renderMetadata(countries, source) {
   const countryEntries = sorted
     .map(
       (countryMeta) =>
-        `  ${JSON.stringify(getCountryKey(countryMeta))}: Object.freeze(${renderObject(countryMeta)})`,
+        `  ${JSON.stringify(getCountryKey(countryMeta))}: Object.freeze(${renderObject(omitDerivableFields(countryMeta))})`,
     )
     .join(",\n");
   const codeEntries = Object.entries(callingCodeIndex)
@@ -493,6 +493,23 @@ function createMetadataProfiles(sorted, source, renderedCountries) {
 
 function estimateProfileSize(value) {
   return Buffer.byteLength(JSON.stringify(value), "utf8");
+}
+
+// mobilePattern and mobileExample equal typePatterns.MOBILE and
+// typeExamples.MOBILE for almost every territory; the runtime falls back to the
+// typed values, so omitting the duplicates keeps about 29 KB out of each build.
+function omitDerivableFields(countryMeta) {
+  const rendered = { ...countryMeta };
+
+  if (rendered.mobilePattern === rendered.typePatterns?.MOBILE) {
+    delete rendered.mobilePattern;
+  }
+
+  if (rendered.mobileExample === rendered.typeExamples?.MOBILE) {
+    delete rendered.mobileExample;
+  }
+
+  return rendered;
 }
 
 function renderProfileInfoObject(profiles) {

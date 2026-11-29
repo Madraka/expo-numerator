@@ -141,7 +141,7 @@ function toPublicCountryMeta(
     countryCallingCode: meta.countryCallingCode,
     possibleLengths: meta.possibleLengths,
     exampleNational: meta.exampleNational,
-    exampleMobile: meta.mobileExample,
+    exampleMobile: meta.mobileExample ?? meta.typeExamples?.MOBILE,
     exampleFixedLine: meta.typeExamples?.FIXED_LINE,
     exampleTollFree: meta.typeExamples?.TOLL_FREE,
     nonGeographic: meta.nonGeographic,
