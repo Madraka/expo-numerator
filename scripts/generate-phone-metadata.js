@@ -12,8 +12,10 @@ const outputPath = path.join(
   "generatedPhoneMetadata.ts",
 );
 const sourcePath = path.join(__dirname, "phone-metadata-source.json");
-const LIBPHONENUMBER_METADATA_URL =
-  "https://raw.githubusercontent.com/google/libphonenumber/master/resources/PhoneNumberMetadata.xml";
+// Pinned to a libphonenumber release tag so regenerated metadata is
+// reproducible and the snapshot records exactly which release it came from.
+const LIBPHONENUMBER_RELEASE_TAG = "v9.0.42"; // matches the google-libphonenumber oracle (3.2.48)
+const LIBPHONENUMBER_METADATA_URL = `https://raw.githubusercontent.com/google/libphonenumber/${LIBPHONENUMBER_RELEASE_TAG}/resources/PhoneNumberMetadata.xml`;
 const ITU_E164_REFERENCE_URL = "https://www.itu.int/rec/T-REC-E.164/en";
 const FALLBACK_POSSIBLE_LENGTHS = Object.freeze([
   4, 5, 6, 7, 8, 9, 10, 11, 12,
@@ -97,6 +99,7 @@ function createSourceSnapshot(xml) {
       authorityUrl: ITU_E164_REFERENCE_URL,
       metadataUrl: LIBPHONENUMBER_METADATA_URL,
       metadataProject: "Google libphonenumber PhoneNumberMetadata.xml",
+      metadataRelease: LIBPHONENUMBER_RELEASE_TAG,
     },
     countries,
   };
@@ -151,6 +154,15 @@ function extractTerritories(xml) {
       leadingDigits: attrs.leadingDigits,
       mainCountryForCode: attrs.mainCountryForCode === "true",
       nationalPrefix: attrs.nationalPrefix,
+      internationalPrefix: attrs.internationalPrefix
+        ? normalizePatternText(attrs.internationalPrefix)
+        : undefined,
+      nationalPrefixForParsing: attrs.nationalPrefixForParsing
+        ? normalizePatternText(attrs.nationalPrefixForParsing)
+        : undefined,
+      nationalPrefixTransformRule: attrs.nationalPrefixTransformRule
+        ? normalizePatternText(attrs.nationalPrefixTransformRule)
+        : undefined,
       general,
       mobile,
       typedBlocks,
@@ -275,6 +287,9 @@ function toSourceCountry(territory) {
     countryCallingCode: territory.countryCallingCode,
     leadingDigits: territory.leadingDigits,
     nationalPrefix: territory.nationalPrefix,
+    internationalPrefix: territory.internationalPrefix,
+    nationalPrefixForParsing: territory.nationalPrefixForParsing,
+    nationalPrefixTransformRule: territory.nationalPrefixTransformRule,
     possibleLengths,
     exampleNational,
     mobileExample: territory.mobile?.example,
@@ -433,10 +448,18 @@ function renderMetadata(countries, source) {
     return index;
   }, {});
 
+  const mainFormatsByCallingCode = new Map(
+    sorted
+      .filter((country) => country.mainCountryForCode === true)
+      .map((country) => [
+        country.countryCallingCode,
+        JSON.stringify(country.availableFormats ?? []),
+      ]),
+  );
   const countryEntries = sorted
     .map(
       (countryMeta) =>
-        `  ${JSON.stringify(getCountryKey(countryMeta))}: Object.freeze(${renderObject(omitDerivableFields(countryMeta))})`,
+        `  ${JSON.stringify(getCountryKey(countryMeta))}: Object.freeze(${renderObject(omitDerivableFields(countryMeta, mainFormatsByCallingCode))})`,
     )
     .join(",\n");
   const codeEntries = Object.entries(callingCodeIndex)
@@ -457,6 +480,9 @@ function createMetadataProfiles(sorted, source, renderedCountries) {
     authorityUrl: source.source.authorityUrl,
     metadataProject: source.source.metadataProject,
     metadataUrl: source.source.metadataUrl,
+    ...(source.source.metadataRelease
+      ? { metadataRelease: source.source.metadataRelease }
+      : {}),
     generatedAt: source.generatedAt,
     countryCount: sorted.length,
     geographicCountryCount: sorted.filter((country) => !country.nonGeographic)
@@ -498,7 +524,7 @@ function estimateProfileSize(value) {
 // mobilePattern and mobileExample equal typePatterns.MOBILE and
 // typeExamples.MOBILE for almost every territory; the runtime falls back to the
 // typed values, so omitting the duplicates keeps about 29 KB out of each build.
-function omitDerivableFields(countryMeta) {
+function omitDerivableFields(countryMeta, mainFormatsByCallingCode) {
   const rendered = { ...countryMeta };
 
   if (rendered.mobilePattern === rendered.typePatterns?.MOBILE) {
@@ -507,6 +533,24 @@ function omitDerivableFields(countryMeta) {
 
   if (rendered.mobileExample === rendered.typeExamples?.MOBILE) {
     delete rendered.mobileExample;
+  }
+
+  if (rendered.exampleNational === rendered.typeExamples?.MOBILE) {
+    delete rendered.exampleNational;
+  }
+
+  if (rendered.mainCountryForCode !== true) {
+    delete rendered.mainCountryForCode;
+  }
+
+  // Territories that only repeat their main country's formats (every NANP
+  // region copies US) inherit them at runtime instead.
+  if (
+    rendered.mainCountryForCode !== true &&
+    mainFormatsByCallingCode.get(rendered.countryCallingCode) ===
+      JSON.stringify(rendered.availableFormats ?? [])
+  ) {
+    delete rendered.availableFormats;
   }
 
   return rendered;

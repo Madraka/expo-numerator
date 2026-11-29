@@ -111,6 +111,8 @@ export type PhoneValue = {
   readonly isPossible: boolean;
   readonly isValid: boolean;
   readonly isMobileEligible: boolean;
+  /** Extension digits parsed from "x 78", "ext. 78", ";ext=78" and similar. */
+  readonly extension?: string;
 };
 
 export type PhoneCountryMeta = {
@@ -132,6 +134,8 @@ export type PhoneMetadataInfo = {
   readonly authorityUrl: string;
   readonly metadataProject: string;
   readonly metadataUrl: string;
+  /** libphonenumber release tag the metadata snapshot was generated from. */
+  readonly metadataRelease?: string;
   readonly generatedAt: string;
   readonly countryCount: number;
   readonly geographicCountryCount: number;
@@ -166,8 +170,14 @@ export type GeneratedPhoneCountryMeta = {
   readonly countryCallingCode: string;
   readonly leadingDigits?: string;
   readonly nationalPrefix?: string;
+  /** Regex for the international dialing prefix ("00", "011", "8~10"). */
+  readonly internationalPrefix?: string;
+  /** Regex matching the national prefix (and carrier code) to strip. */
+  readonly nationalPrefixForParsing?: string;
+  /** Replacement applied with nationalPrefixForParsing groups (AR "9$1"). */
+  readonly nationalPrefixTransformRule?: string;
   readonly possibleLengths: readonly number[];
-  readonly exampleNational: string;
+  readonly exampleNational?: string;
   readonly mobileExample?: string;
   readonly typeExamples?: GeneratedPhoneTypeExamples;
   readonly typePatterns?: GeneratedPhoneTypePatterns;

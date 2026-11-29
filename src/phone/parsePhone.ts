@@ -24,7 +24,12 @@ export function parsePhone(
     return text;
   }
 
-  const normalized = normalizePhoneText(text);
+  if (typeof text !== "string") {
+    throw new NumeratorError("INVALID_PHONE_NUMBER", { input: typeof text });
+  }
+
+  const { number, extension } = splitPhoneExtension(normalizeDigits(text));
+  const normalized = normalizePhoneText(convertVanityLetters(number));
 
   if (normalized === "" || normalized === "+") {
     throw new NumeratorError("INVALID_PHONE_NUMBER", { input: text });
@@ -36,7 +41,68 @@ export function parsePhone(
 
   assertPhoneValueAllowed(parsed, options);
 
-  return Object.freeze(parsed);
+  return Object.freeze(
+    extension === undefined ? parsed : { ...parsed, extension },
+  );
+}
+
+// libphonenumber's extension markers: ";ext=", "ext.", "extension", "x", "#",
+// "~", "int", Cyrillic "доб" and Spanish "anexo", followed by up to 20 digits.
+const EXTENSION_PATTERN =
+  /(?:;ext=(\d{1,20})|[\s\u00a0,]*(?:e?xt(?:ensi(?:o|ó)n?)?n?|доб|anexo|x|#|~|int)[:.]?[\s\u00a0,-]*(\d{1,20})#?)$/i;
+
+function splitPhoneExtension(text: string): {
+  readonly number: string;
+  readonly extension?: string;
+} {
+  const trimmed = text.trim();
+  const match = EXTENSION_PATTERN.exec(trimmed);
+
+  if (match === null || match.index === 0) {
+    return { number: trimmed };
+  }
+
+  const number = trimmed.slice(0, match.index);
+
+  // "x" or "#" right after a short digit run is not an extension marker.
+  if (!/\d[\d\s().-]*$/.test(number)) {
+    return { number: trimmed };
+  }
+
+  return { number, extension: match[1] ?? match[2] };
+}
+
+const KEYPAD_LETTERS: Readonly<Record<string, string>> = Object.freeze(
+  Object.fromEntries(
+    ["ABC", "DEF", "GHI", "JKL", "MNO", "PQRS", "TUV", "WXYZ"].flatMap(
+      (letters, index) =>
+        Array.from(letters, (letter) => [letter, String(index + 2)]),
+    ),
+  ),
+);
+
+/**
+ * Vanity numbers ("1-800-FLOWERS") map letters to keypad digits, as
+ * libphonenumber does when a number has three or more letters. One or two
+ * stray letters are rejected instead of being silently dropped.
+ */
+function convertVanityLetters(text: string): string {
+  const letters = text.match(/[A-Za-z]/g) ?? [];
+
+  if (letters.length === 0) {
+    return text;
+  }
+
+  if (letters.length < 3) {
+    throw new NumeratorError("INVALID_PHONE_NUMBER", {
+      reason: "Phone numbers may not contain letters.",
+    });
+  }
+
+  return text.replace(
+    /[A-Za-z]/g,
+    (letter) => KEYPAD_LETTERS[letter.toUpperCase()] ?? letter,
+  );
 }
 
 export function safeParsePhone(
@@ -128,7 +194,6 @@ function parseInternationalPhone(normalized: string): PhoneValue {
       continue;
     }
 
-    const nationalNumber = digits.slice(callingCode.length);
     const countryMetas = getGeneratedPhoneCountriesByCallingCode(callingCode);
 
     if (countryMetas.length === 0) {
@@ -136,6 +201,14 @@ function parseInternationalPhone(normalized: string): PhoneValue {
         countryCallingCode: callingCode,
       });
     }
+
+    // "+44 (0)20 7946 0018": the main country's national prefix is stripped
+    // when that turns an invalid national number into a valid one.
+    const mainMeta = orderByMainCountry(countryMetas)[0]!;
+    const nationalNumber = stripNationalPrefixForParsing(
+      digits.slice(callingCode.length),
+      mainMeta,
+    );
 
     return createPhoneValue(callingCode, nationalNumber, countryMetas);
   }
@@ -159,6 +232,13 @@ function parseNationalPhone(
 
   const meta = getGeneratedPhoneCountryMeta(defaultRegion);
   const digits = normalized.replace(/^\+/, "");
+  const international = stripInternationalPrefix(digits, meta);
+
+  // "00 44 20…" in DE or "011 44 20…" in US dial out of the default region.
+  if (international !== null) {
+    return parseInternationalPhone(`+${international}`);
+  }
+
   const nationalNumber = getNationalSignificantNumber(digits, meta);
 
   return createPhoneValue(
@@ -177,23 +257,82 @@ function getNationalSignificantNumber(
     return digits.slice(meta.countryCallingCode.length);
   }
 
-  if (
-    meta.nationalPrefixMode === "leading-zero" &&
-    digits.startsWith("0") &&
-    isPossibleLength(digits.length - 1, meta)
-  ) {
-    return digits.slice(1);
+  return stripNationalPrefixForParsing(digits, meta);
+}
+
+/**
+ * Mirrors libphonenumber's `maybeStripInternationalPrefixAndNormalize`:
+ * returns the digits after the region's international dialing prefix when
+ * they start with a calling code (not a 0), or `null`.
+ */
+function stripInternationalPrefix(
+  digits: string,
+  meta: GeneratedPhoneCountryMeta,
+): string | null {
+  if (meta.internationalPrefix === undefined) {
+    return null;
   }
 
-  if (
-    meta.nationalPrefixMode === "leading-eight" &&
-    digits.startsWith("8") &&
-    isPossibleLength(digits.length - 1, meta)
-  ) {
-    return digits.slice(1);
+  const match = new RegExp(`^(?:${meta.internationalPrefix})`).exec(digits);
+
+  if (match === null || match[0].length === 0) {
+    return null;
   }
 
-  return digits;
+  const rest = digits.slice(match[0].length);
+
+  if (rest.length === 0 || rest.startsWith("0")) {
+    return null;
+  }
+
+  return getSupportedCallingCodes().some((code) => rest.startsWith(code))
+    ? rest
+    : null;
+}
+
+/**
+ * Mirrors libphonenumber's `maybeStripNationalPrefixAndCarrierCode` using the
+ * region's nationalPrefixForParsing (falling back to nationalPrefix) and
+ * transform rule: BY "8 029…" -> "29…", HU "06 20…" -> "20…", AR mobile
+ * "011 15-2345-6789" -> "91123456789". The prefix is only stripped when the
+ * result is a valid national number or the original was not.
+ */
+function stripNationalPrefixForParsing(
+  digits: string,
+  meta: GeneratedPhoneCountryMeta,
+): string {
+  const prefixPattern = meta.nationalPrefixForParsing ?? meta.nationalPrefix;
+
+  if (prefixPattern === undefined || prefixPattern.length === 0) {
+    return digits;
+  }
+
+  const pattern = new RegExp(`^(?:${prefixPattern})`);
+  const match = pattern.exec(digits);
+
+  if (match === null) {
+    return digits;
+  }
+
+  const originalIsViable = matchesNationalNumber(digits, meta);
+  const lastGroup = match[match.length - 1];
+  const transformed =
+    meta.nationalPrefixTransformRule !== undefined &&
+    match.length > 1 &&
+    lastGroup !== undefined &&
+    lastGroup.length > 0
+      ? digits.replace(pattern, meta.nationalPrefixTransformRule)
+      : digits.slice(match[0].length);
+
+  if (transformed.length === 0) {
+    return digits;
+  }
+
+  if (originalIsViable && !matchesNationalNumber(transformed, meta)) {
+    return digits;
+  }
+
+  return transformed;
 }
 
 /**
@@ -213,34 +352,15 @@ function shouldStripDefaultCallingCode(
     return false;
   }
 
-  const potential = stripNationalPrefix(digits.slice(callingCode.length), meta);
+  const potential = stripNationalPrefixForParsing(
+    digits.slice(callingCode.length),
+    meta,
+  );
   const fullMatches = matchesNationalNumber(digits, meta);
   const potentialMatches = matchesNationalNumber(potential, meta);
   const maxLength = Math.max(...meta.possibleLengths);
 
   return (!fullMatches && potentialMatches) || digits.length > maxLength;
-}
-
-function stripNationalPrefix(
-  digits: string,
-  meta: GeneratedPhoneCountryMeta,
-): string {
-  const prefix =
-    meta.nationalPrefixMode === "leading-zero"
-      ? "0"
-      : meta.nationalPrefixMode === "leading-eight"
-        ? "8"
-        : null;
-
-  if (
-    prefix !== null &&
-    digits.startsWith(prefix) &&
-    isPossibleLength(digits.length - prefix.length, meta)
-  ) {
-    return digits.slice(prefix.length);
-  }
-
-  return digits;
 }
 
 function matchesNationalNumber(

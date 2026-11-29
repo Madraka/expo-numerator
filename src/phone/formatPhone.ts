@@ -29,8 +29,13 @@ export function formatPhone(
   }
 
   if (format === "rfc3966") {
-    return `tel:${phoneValue.e164}`;
+    return `tel:${phoneValue.e164}${
+      phoneValue.extension === undefined ? "" : `;ext=${phoneValue.extension}`
+    }`;
   }
+
+  const extensionSuffix =
+    phoneValue.extension === undefined ? "" : ` ext. ${phoneValue.extension}`;
 
   const meta = getFormattingMeta(
     getGeneratedPhoneCountryMeta(
@@ -43,14 +48,14 @@ export function formatPhone(
   const national = formatNationalNumber(phoneValue.nationalNumber, meta);
 
   if (format === "national") {
-    return national;
+    return `${national}${extensionSuffix}`;
   }
 
   return `+${phoneValue.countryCallingCode} ${formatNationalSignificantNumber(
     phoneValue.nationalNumber,
     meta,
     "international",
-  )}`;
+  )}${extensionSuffix}`;
 }
 
 /**
@@ -58,7 +63,7 @@ export function formatPhone(
  * Territories that share a calling code but define no formats of their own
  * (GG/JE/IM use GB's, CC/CX use AU's, BL uses GP's, …) inherit them.
  */
-function getFormattingMeta(
+export function getFormattingMeta(
   meta: GeneratedPhoneCountryMeta,
 ): GeneratedPhoneCountryMeta {
   if (meta.availableFormats !== undefined && meta.availableFormats.length > 0) {
@@ -131,11 +136,14 @@ function matchesAvailableFormat(
     GeneratedPhoneCountryMeta["availableFormats"]
   >[number],
 ): boolean {
+  // libphonenumber checks only the last, most specific leadingDigits
+  // pattern; matching any of them picks a broader format (IN 1800 numbers).
+  const leadingDigits = availableFormat.leadingDigits;
+  const specificLeadingDigits = leadingDigits?.[leadingDigits.length - 1];
+
   if (
-    availableFormat.leadingDigits?.length &&
-    !availableFormat.leadingDigits.some((pattern) =>
-      new RegExp(`^(?:${pattern})`).test(nationalNumber),
-    )
+    specificLeadingDigits !== undefined &&
+    !new RegExp(`^(?:${specificLeadingDigits})`).test(nationalNumber)
   ) {
     return false;
   }

@@ -140,7 +140,7 @@ function toPublicCountryMeta(
     localizedName: getLocalizedRegionName(meta, locale),
     countryCallingCode: meta.countryCallingCode,
     possibleLengths: meta.possibleLengths,
-    exampleNational: meta.exampleNational,
+    exampleNational: getExampleNational(meta),
     exampleMobile: meta.mobileExample ?? meta.typeExamples?.MOBILE,
     exampleFixedLine: meta.typeExamples?.FIXED_LINE,
     exampleTollFree: meta.typeExamples?.TOLL_FREE,
@@ -153,15 +153,25 @@ function getPhoneExampleNationalNumber(
   type?: PhoneExampleType,
 ): string {
   if (type === "fixedLine") {
-    return meta.typeExamples?.FIXED_LINE ?? meta.exampleNational;
+    return meta.typeExamples?.FIXED_LINE ?? getExampleNational(meta);
   }
 
   if (type === "tollFree") {
-    return meta.typeExamples?.TOLL_FREE ?? meta.exampleNational;
+    return meta.typeExamples?.TOLL_FREE ?? getExampleNational(meta);
   }
 
   return (
-    meta.mobileExample ?? meta.typeExamples?.MOBILE ?? meta.exampleNational
+    meta.mobileExample ?? meta.typeExamples?.MOBILE ?? getExampleNational(meta)
+  );
+}
+
+/** The generator omits exampleNational when it equals the mobile example. */
+function getExampleNational(meta: GeneratedPhoneCountryMeta): string {
+  return (
+    meta.exampleNational ??
+    meta.typeExamples?.MOBILE ??
+    meta.typeExamples?.FIXED_LINE ??
+    ""
   );
 }
 

@@ -64,11 +64,17 @@ function checkSourceInfo(source) {
     failures.push("source authorityUrl must reference ITU E.164");
   }
 
+  // The snapshot must come from a pinned libphonenumber release tag so the
+  // metadata (and the parity oracle) are reproducible.
+  const release = source.source?.metadataRelease;
+
   if (
+    typeof release !== "string" ||
+    !/^v\d+\.\d+\.\d+$/.test(release) ||
     source.source?.metadataUrl !==
-    "https://raw.githubusercontent.com/google/libphonenumber/master/resources/PhoneNumberMetadata.xml"
+      `https://raw.githubusercontent.com/google/libphonenumber/${release}/resources/PhoneNumberMetadata.xml`
   ) {
-    failures.push("source metadataUrl must reference libphonenumber PhoneNumberMetadata.xml");
+    failures.push("source metadataUrl must reference a pinned libphonenumber release of PhoneNumberMetadata.xml");
   }
 
   if (!/^\d{4}-\d{2}-\d{2}T/.test(source.generatedAt ?? "")) {

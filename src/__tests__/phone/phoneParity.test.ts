@@ -149,9 +149,9 @@ describe("phone libphonenumber parity", () => {
 });
 
 describe("phone region and type parity with google-libphonenumber", () => {
-  // Known differences caused by the pinned metadata snapshot being newer than
-  // the google-libphonenumber oracle (Western Sahara shares +212 with Morocco).
-  const SNAPSHOT_REGION_DIFFERENCES = new Set(["+212528812345"]);
+  // The metadata snapshot is pinned to the libphonenumber release bundled by
+  // the google-libphonenumber oracle, so no differences are allowed.
+  const SNAPSHOT_REGION_DIFFERENCES = new Set<string>();
 
   it("resolves region, validity and type for every example number", () => {
     const mismatches: string[] = [];
@@ -229,14 +229,8 @@ describe("phone region and type parity with google-libphonenumber", () => {
 });
 
 describe("phone formatting parity with google-libphonenumber", () => {
-  // Formatting rules that differ between the pinned metadata snapshot and the
-  // google-libphonenumber oracle version.
-  const SNAPSHOT_FORMAT_DIFFERENCES = new Set([
-    "+911800123456",
-    "+441534456789",
-    "+77123456789",
-    "+421221234567",
-  ]);
+  // Snapshot and oracle share the same libphonenumber release.
+  const SNAPSHOT_FORMAT_DIFFERENCES = new Set<string>();
 
   it("formats every valid example number like libphonenumber", () => {
     const mismatches: string[] = [];
@@ -278,6 +272,18 @@ describe("phone formatting parity with google-libphonenumber", () => {
           );
         }
 
+        const numberRegion = googlePhoneUtil.getRegionCodeForNumber(example);
+        const reparsed = safeParsePhone(expectedNational, {
+          defaultRegion: numberRegion,
+          validationMode: "possible",
+        });
+
+        if (!reparsed.ok || reparsed.value.e164 !== e164) {
+          mismatches.push(
+            `${e164} national re-parse in ${numberRegion} failed`,
+          );
+        }
+
         if (international !== expectedInternational) {
           mismatches.push(
             `${e164} international ${international} != ${expectedInternational}`,
@@ -288,6 +294,28 @@ describe("phone formatting parity with google-libphonenumber", () => {
 
     expect(seen.size).toBeGreaterThan(900);
     expect(mismatches).toEqual([]);
+  });
+
+  it("parses dialing prefixes, (0), extensions, vanity letters and trunk prefixes", () => {
+    const parse = (text: string, defaultRegion?: PhoneRegionCode) =>
+      parsePhone(text, { defaultRegion, validationMode: "possible" });
+
+    expect(parse("00 44 20 7946 0018", "DE").e164).toBe("+442079460018");
+    expect(parse("011 44 20 7946 0018", "US").e164).toBe("+442079460018");
+    expect(parse("+44 (0)20 7946 0018").e164).toBe("+442079460018");
+    expect(parse("+49 30 123456 x 78")).toMatchObject({
+      e164: "+4930123456",
+      extension: "78",
+    });
+    expect(parse("+1 201-555-0123 ext. 1234").extension).toBe("1234");
+    expect(parse("1-800-FLOWERS", "US").e164).toBe("+18003569377");
+    expect(() => parse("+90 501 ab 234 56 78")).toThrow("INVALID_PHONE_NUMBER");
+    expect(parse("8 029 491-19-11", "BY").e164).toBe("+375294911911");
+    expect(parse("06 20 123 4567", "HU").e164).toBe("+36201234567");
+    expect(parse("011 15-2345-6789", "AR").e164).toBe("+5491123456789");
+    expect(
+      formatPhone(parse("+49 30 123456 x 78"), { format: "rfc3966" }),
+    ).toBe("tel:+4930123456;ext=78");
   });
 
   it("applies the national prefix rule to the format template (Argentina)", () => {
