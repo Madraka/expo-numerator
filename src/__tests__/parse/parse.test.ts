@@ -60,6 +60,28 @@ describe("parseNumber", () => {
     ).toBe("999999999999999.125");
   });
 
+  it("accepts space-like group separators, minus variants and bidi marks", () => {
+    const strict = (text: string, locale: string) =>
+      parseNumber(text, { locale }).value;
+
+    expect(strict("1 234,5", "fr-FR")).toBe("1234.5");
+    expect(strict("1\u00a0234,5", "fr-FR")).toBe("1234.5");
+    expect(strict("1\u202f234,5", "fr-FR")).toBe("1234.5");
+    expect(strict("1 234,5", "ru-RU")).toBe("1234.5");
+    expect(strict("-5", "fa-IR")).toBe("-5");
+    expect(strict("\u22125", "en-US")).toBe("-5");
+    expect(
+      strict(new Intl.NumberFormat("ar-EG").format(-1234.5), "ar-EG"),
+    ).toBe("-1234.5");
+    expect(
+      strict(new Intl.NumberFormat("fa-IR").format(-1234.5), "fa-IR"),
+    ).toBe("-1234.5");
+    expect(parseNumber("١٬٢٣٤", { locale: "ar-EG", mode: "loose" }).value).toBe(
+      "1234",
+    );
+    expect(() => strict("1 234.5", "en-US")).toThrow(NumeratorError);
+  });
+
   it("treats a repeated loose separator as grouping, never as the decimal", () => {
     const loose = (text: string, locale = "en-US") =>
       parseNumber(text, { locale, mode: "loose" }).value;
