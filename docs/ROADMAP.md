@@ -6,7 +6,7 @@ under `docs/private/` or another ignored local path.
 
 ## Current Release Line
 
-`0.1.6` is the current release line with:
+`0.1.7` is the current release line with:
 
 - String-first decimal, money, percent, and unit values.
 - Decimal arithmetic, rounding, comparison, normalization, and scale helpers.
@@ -26,7 +26,7 @@ under `docs/private/` or another ignored local path.
   callback boundary.
 - SWIFT-registry-backed IBAN normalization, country structure and MOD 97-10
   checksum validation, safe display/masking, and caret-safe native input.
-- Expo SDK 57 payment-card security lab with route-owned screen/app-switcher
+- Expo SDK 58 payment-card security lab with route-owned screen/app-switcher
   protection, dedicated replay/security hardening gates, and a shared local
   Android/iOS Maestro release flow with optional EAS automation.
 - Expo integration helpers, provider/hook, optional localization lookup, and
