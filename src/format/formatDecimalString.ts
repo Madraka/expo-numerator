@@ -45,6 +45,22 @@ function getTargetScale(
 ): number | null {
   if (options.maximumFractionDigits !== undefined) {
     assertFractionDigits(options.maximumFractionDigits);
+
+    if (options.minimumFractionDigits !== undefined) {
+      assertFractionDigits(options.minimumFractionDigits);
+
+      // Like Intl.NumberFormat: padding past the rounding scale would show
+      // digits that were never computed ("1.25" -> "1.300").
+      if (options.minimumFractionDigits > options.maximumFractionDigits) {
+        throw new NumeratorError("VALUE_OUT_OF_RANGE", {
+          maximumFractionDigits: options.maximumFractionDigits,
+          minimumFractionDigits: options.minimumFractionDigits,
+          reason:
+            "minimumFractionDigits must not exceed maximumFractionDigits.",
+        });
+      }
+    }
+
     return options.maximumFractionDigits;
   }
 
@@ -90,7 +106,7 @@ function shouldStripFraction(
   );
 }
 
-function getSignPrefix(
+export function getSignPrefix(
   sign: -1 | 0 | 1,
   signDisplay: BaseFormatOptions["signDisplay"],
   symbols: ReturnType<typeof getLocaleSymbols>,

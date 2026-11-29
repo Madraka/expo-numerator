@@ -164,6 +164,15 @@ describe("formatNumber", () => {
     ).toBe("1.25Cr");
   });
 
+  it("rejects minimumFractionDigits above maximumFractionDigits", () => {
+    expect(() =>
+      formatNumber("1.25", {
+        maximumFractionDigits: 1,
+        minimumFractionDigits: 3,
+      }),
+    ).toThrow("VALUE_OUT_OF_RANGE");
+  });
+
   it("rolls compact values below the first threshold over after rounding", () => {
     const compact = (value: string, options = {}, locale = "en-US") =>
       formatNumber(value, { locale, notation: "compact", ...options });
@@ -251,6 +260,30 @@ describe("formatNumber", () => {
 });
 
 describe("formatMoney", () => {
+  it("applies signDisplay to the rounded amount like Intl", () => {
+    const usd = (amount: string, options = {}) =>
+      formatMoney(money(amount, "USD"), { locale: "en-US", ...options });
+
+    expect(usd("-0.004", { signDisplay: "negative" })).toBe("$0.00");
+    expect(usd("-0.004", { currencySign: "accounting" })).toBe("$0.00");
+    expect(usd("5", { signDisplay: "always" })).toBe("+$5.00");
+    expect(usd("-5", { signDisplay: "never" })).toBe("$5.00");
+    expect(usd("-5")).toBe("-$5.00");
+    expect(usd("5", { minimumFractionDigits: 3 })).toBe("$5.000");
+    expect(
+      formatMoney(money("-5", "EUR"), {
+        currencyDisplay: "code",
+        locale: "de-DE",
+      }),
+    ).toBe(
+      new Intl.NumberFormat("de-DE", {
+        currency: "EUR",
+        currencyDisplay: "code",
+        style: "currency",
+      }).format(-5),
+    );
+  });
+
   it("formats money with currency minor units", () => {
     expect(formatMoney(money("1234567.89", "TRY"), { locale: "tr-TR" })).toBe(
       "₺1.234.567,89",
