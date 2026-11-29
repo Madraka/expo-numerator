@@ -2,6 +2,7 @@ import { formatNumber } from "./formatNumber";
 import type { NumberFormatOptions } from "./formatOptions";
 import { compareDecimal } from "../core/decimal/compareDecimal";
 import type { UnitValue } from "../core/value/types";
+import { roundDecimal } from "../rounding/roundDecimal";
 import {
   convertUnitToBestFitForDisplay,
   type UnitBestFitOptions,
@@ -29,7 +30,7 @@ export function formatUnit(
 ): string {
   const display = options.unitDisplay ?? "short";
   const formattedValue = formatNumber(value.value, options);
-  const label = getUnitDisplayLabel(value, display, options.locale);
+  const label = getUnitDisplayLabel(value, display, options);
 
   return `${formattedValue} ${label}`;
 }
@@ -61,7 +62,7 @@ export function formatUnitBestFit(
 function getUnitDisplayLabel(
   value: UnitValue,
   display: UnitDisplay,
-  locale?: string,
+  options: UnitFormatOptions,
 ): string {
   const meta = getUnitValueMeta(value);
 
@@ -69,13 +70,49 @@ function getUnitDisplayLabel(
     return meta.code;
   }
 
-  const labels = getUnitLabels(meta.code, locale);
+  const labels = getUnitLabels(meta.code, options.locale);
 
   if (display === "long") {
-    return compareDecimal(value.value.replace(/^-/, ""), "1") === 0
+    return isPluralOne(value.value, options)
       ? labels.long.one
       : labels.long.other;
   }
 
   return labels[display];
+}
+
+/**
+ * Chooses the plural form from the *displayed* number, like Intl: 0.999
+ * shown as "1" is singular, while 1 shown as "1.00" is plural in English.
+ */
+function isPluralOne(value: string, options: UnitFormatOptions): boolean {
+  if (options.notation !== undefined && options.notation !== "standard") {
+    return compareDecimal(value.replace(/^-/, ""), "1") === 0;
+  }
+
+  const rounded =
+    options.maximumFractionDigits === undefined
+      ? value
+      : roundDecimal(value, {
+          roundingMode: options.roundingMode,
+          scale: options.maximumFractionDigits,
+        }).value;
+  const magnitude = rounded.replace(/^-/, "");
+  const [, rawFraction = ""] = magnitude.split(".");
+  const isInteger = /^0*$/.test(rawFraction);
+  const fractionDigits =
+    options.trailingZeroDisplay === "stripIfInteger" && isInteger
+      ? 0
+      : Math.max(rawFraction.length, options.minimumFractionDigits ?? 0);
+
+  try {
+    return (
+      new Intl.PluralRules(options.locale, {
+        maximumFractionDigits: fractionDigits,
+        minimumFractionDigits: fractionDigits,
+      }).select(Number(magnitude)) === "one"
+    );
+  } catch {
+    return compareDecimal(magnitude, "1") === 0 && fractionDigits === 0;
+  }
 }

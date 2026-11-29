@@ -433,6 +433,26 @@ describe("unit registry and measurement domain", () => {
     ).toMatchObject({ unit: "kilometer", value: "1000.00" });
   });
 
+  it("chooses long unit plurals from the displayed number", () => {
+    const long = (value: string, unitCode: string, options = {}) =>
+      formatUnit(unit(value, unitCode), { unitDisplay: "long", ...options });
+
+    expect(long("0.999", "kilogram", { maximumFractionDigits: 0 })).toBe(
+      "1 kilogram",
+    );
+    expect(long("1", "kilogram", { minimumFractionDigits: 2 })).toBe(
+      "1.00 kilograms",
+    );
+    expect(long("1", "kilogram")).toBe("1 kilogram");
+    expect(long("2", "kilogram")).toBe("2 kilograms");
+    expect(
+      formatUnitBestFit(unit("999.5", "meter"), {
+        maximumFractionDigits: 0,
+        unitDisplay: "long",
+      }),
+    ).toBe("1 kilometer");
+  });
+
   it("protects built-in units and aliases from silent overwrite", () => {
     const labels = {
       short: "mb",
