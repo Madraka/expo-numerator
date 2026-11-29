@@ -210,7 +210,18 @@ describe("public package surface", () => {
     expect(packageJson.scripts.hardening).toContain(
       "node scripts/check-arithmetic-smoke.js",
     );
-    expect(packageJson.scripts.hardening).toContain("npm run benchmark:budget");
+    // Hardening builds once, then runs every gate on that build.
+    expect(
+      packageJson.scripts.hardening.match(/npm run build\b/g),
+    ).toHaveLength(1);
+    for (const gate of [
+      "node scripts/check-bundle-budget.js",
+      "node scripts/check-benchmark-budget.js",
+      "node scripts/package-smoke.js",
+      "node scripts/check-release-readiness.js",
+    ]) {
+      expect(packageJson.scripts.hardening).toContain(gate);
+    }
     expect(packageJson.scripts.hardening).toContain(
       "npm run example:typecheck",
     );

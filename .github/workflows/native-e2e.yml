@@ -37,6 +37,9 @@ env:
   npm_config_fetch_retries: "5"
   npm_config_fetch_retry_mintimeout: "20000"
   npm_config_fetch_retry_maxtimeout: "120000"
+  # Pinned Maestro CLI (the version the native jobs are green on); the
+  # installer reads MAESTRO_VERSION.
+  MAESTRO_VERSION: "2.13.0"
 
 jobs:
   android:
@@ -46,10 +49,10 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -58,13 +61,13 @@ jobs:
             example/package-lock.json
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
 
       - name: Setup Gradle cache
-        uses: gradle/actions/setup-gradle@v4
+        uses: gradle/actions/setup-gradle@0723195856401067f7a2779048b490ace7a47d7c # v5.0.2
 
       - name: Install package dependencies
         run: npm ci
@@ -84,6 +87,7 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
 
       - name: Enable KVM
         run: |
@@ -92,14 +96,28 @@ jobs:
           sudo udevadm trigger --name-match=kvm
 
       - name: Run payment-card Maestro flow
-        uses: reactivecircus/android-emulator-runner@v2
+        uses: reactivecircus/android-emulator-runner@a421e43855164a8197daf9d8d40fe71c6996bb0d # v2.38.0
         with:
           api-level: 35
           target: google_apis
           arch: x86_64
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
-          script: adb install -r example/android/app/build/outputs/apk/release/app-release.apk && npm run payment-card:native-e2e:android
+          # System ANR dialogs (Pixel Launcher on a fresh AVD) are dismissed
+          # by the Maestro flow itself. Hosted emulators can also drop off adb
+          # ("device offline") mid-run, so the flow is retried once after
+          # reconnecting; a real regression fails both attempts, and every
+          # retry is flagged with a warning annotation.
+          script: adb install -r example/android/app/build/outputs/apk/release/app-release.apk && (npm run payment-card:native-e2e:android || (echo "::warning title=Native E2E retry::Android Maestro flow failed once; retrying after adb reconnect" && (adb reconnect offline || true) && adb wait-for-device && npm run payment-card:native-e2e:android))
+
+      - name: Upload Maestro debug output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-debug-android
+          path: ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 7
 
   ios:
     name: iOS Simulator (Release + Maestro)
@@ -108,18 +126,19 @@ jobs:
 
     steps:
       - name: Checkout
-        uses: actions/checkout@v4
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
 
       - name: Select Xcode
-        uses: maxim-lobanov/setup-xcode@v1
+        uses: maxim-lobanov/setup-xcode@ed7a3b1fda3918c0306d1b724322adc0b8cc0a90 # v1.7.0
         with:
-          xcode-version: latest-stable
+          # Pinned to the major the iOS job is verified on; bump deliberately.
+          xcode-version: "26"
 
       - name: Show Xcode version
         run: xcodebuild -version
 
       - name: Setup Node
-        uses: actions/setup-node@v4
+        uses: actions/setup-node@949feb2413d6458794dcd2491c4babbbce0c15c1 # v7.1.0
         with:
           node-version: 22
           cache: npm
@@ -128,7 +147,7 @@ jobs:
             example/package-lock.json
 
       - name: Setup Java
-        uses: actions/setup-java@v4
+        uses: actions/setup-java@d1374f8ac74474200d16ef8ecee22c7ae7a51880 # v6.3.0
         with:
           distribution: temurin
           java-version: 17
@@ -176,6 +195,16 @@ jobs:
         run: |
           curl -fsSL "https://get.maestro.mobile.dev" | bash
           echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+          "$HOME/.maestro/bin/maestro" --version
 
       - name: Run payment-card Maestro flow
         run: npm run payment-card:native-e2e:ios
+
+      - name: Upload Maestro debug output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-debug-ios
+          path: ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 7

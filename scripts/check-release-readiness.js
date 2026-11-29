@@ -158,6 +158,36 @@ function checkPublishWorkflow() {
   }
 
   failures.push(...checkPublishJobIsolation(workflowPath, workflow));
+  failures.push(...checkActionPins());
+
+  return failures;
+}
+
+// Every third-party action is pinned to a full commit SHA (tags can move);
+// the trailing comment names the release for Dependabot and reviewers.
+function checkActionPins() {
+  const workflowsDir = path.join(repoRoot, ".github", "workflows");
+  const failures = [];
+
+  for (const file of fs.readdirSync(workflowsDir)) {
+    if (!/\.ya?ml$/.test(file)) {
+      continue;
+    }
+
+    const lines = fs
+      .readFileSync(path.join(workflowsDir, file), "utf8")
+      .split(/\r?\n/);
+
+    lines.forEach((line, index) => {
+      const match = /^\s*(?:-\s*)?uses:\s*([^\s#]+)/.exec(line);
+
+      if (match && !match[1].startsWith("./") && !/@[0-9a-f]{40}$/.test(match[1])) {
+        failures.push(
+          `.github/workflows/${file}:${index + 1} must pin ${match[1]} to a commit SHA`,
+        );
+      }
+    });
+  }
 
   return failures;
 }
