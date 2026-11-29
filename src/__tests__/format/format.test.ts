@@ -164,6 +164,24 @@ describe("formatNumber", () => {
     ).toBe("1.25Cr");
   });
 
+  it("rolls compact values below the first threshold over after rounding", () => {
+    const compact = (value: string, options = {}, locale = "en-US") =>
+      formatNumber(value, { locale, notation: "compact", ...options });
+
+    expect(compact("999.96", { maximumFractionDigits: 0 })).toBe("1K");
+    expect(compact("999.96")).toBe("1K");
+    expect(compact("-999.96")).toBe("-1K");
+    expect(compact("999999.6", { maximumFractionDigits: 0 }, "de-DE")).toBe(
+      new Intl.NumberFormat("de-DE", {
+        maximumFractionDigits: 0,
+        notation: "compact",
+      }).format(999999.6),
+    );
+    expect(compact("12.345")).toBe("12");
+    expect(compact("1.2345")).toBe("1.2");
+    expect(compact("999")).toBe("999");
+  });
+
   it("rolls compact output over after rounding", () => {
     expect(
       formatNumber(decimal("999950"), {

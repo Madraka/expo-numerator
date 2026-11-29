@@ -28,10 +28,44 @@ export function formatCompactDecimal(
   const pattern = selectCompactPattern(patterns, exponent);
 
   if (!pattern) {
-    return formatDecimalString(value, options);
+    return formatBelowFirstThreshold(normalized, options, patterns);
   }
 
   return formatWithPattern(value, options, pattern, patterns);
+}
+
+/**
+ * Values below the first compact threshold are rounded with the compact
+ * default scale first, so a value that rounds up to the threshold rolls over
+ * like Intl does ("999.96" -> "1K", not "1,000" or "999.96").
+ */
+function formatBelowFirstThreshold(
+  value: DecimalInput,
+  options: NumberFormatOptions,
+  patterns: readonly CompactPowerPattern[],
+): string {
+  const scale = getCompactScale(value, options);
+  const rounded = roundDecimal(value, {
+    scale,
+    roundingMode: options.roundingMode,
+  });
+  const firstPattern = patterns[0];
+
+  if (
+    firstPattern !== undefined &&
+    compareDecimal(
+      rounded.value.replace(/^-/, ""),
+      `1${"0".repeat(firstPattern.thresholdPower)}`,
+    ) >= 0
+  ) {
+    return formatWithPattern(value, options, firstPattern, patterns);
+  }
+
+  return formatDecimalString(rounded, {
+    ...options,
+    maximumFractionDigits: scale,
+    trailingZeroDisplay: options.trailingZeroDisplay ?? "stripIfInteger",
+  });
 }
 
 function formatWithPattern(
