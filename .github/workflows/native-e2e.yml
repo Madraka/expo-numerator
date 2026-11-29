@@ -101,14 +101,14 @@ jobs:
           api-level: 35
           target: google_apis
           arch: x86_64
-          # Hosted runners have 4 vCPUs; the AVD default is 2.
-          cores: 4
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           # System ANR dialogs (Pixel Launcher on a fresh AVD) are dismissed
-          # by the Maestro flow itself; hide_error_dialogs does not cover them
-          # on API 35.
-          script: adb install -r example/android/app/build/outputs/apk/release/app-release.apk && npm run payment-card:native-e2e:android
+          # by the Maestro flow itself. Hosted emulators can also drop off adb
+          # ("device offline") mid-run, so the flow is retried once after
+          # reconnecting; a real regression fails both attempts, and every
+          # retry is flagged with a warning annotation.
+          script: adb install -r example/android/app/build/outputs/apk/release/app-release.apk && (npm run payment-card:native-e2e:android || (echo "::warning title=Native E2E retry::Android Maestro flow failed once; retrying after adb reconnect" && (adb reconnect offline || true) && adb wait-for-device && npm run payment-card:native-e2e:android))
 
       - name: Upload Maestro debug output
         if: failure()
