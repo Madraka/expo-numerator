@@ -9,6 +9,7 @@ import {
   focusIbanInputState,
   resetIbanInputState,
   setIbanInputSelection,
+  syncControlledIbanInputState,
 } from "./ibanInputState";
 import type {
   IbanInputOptions,
@@ -24,7 +25,7 @@ export function useIbanInput(
 ): UseIbanInputResult {
   const [state, setState] = useState(() => createIbanInputState(options));
   const stateRef = useRef(state);
-  const isControlled = "value" in options;
+  const isControlled = options.value !== undefined;
 
   const updateState = useCallback(
     (update: (current: IbanInputState) => IbanInputState) => {
@@ -45,10 +46,15 @@ export function useIbanInput(
       return;
     }
 
-    const next = createIbanInputState(options);
+    const next = syncControlledIbanInputState(stateRef.current, options);
+
+    if (next === stateRef.current) {
+      return;
+    }
+
     stateRef.current = next;
     // Synchronize the explicitly controlled external value.
-    // eslint-disable-next-line react-hooks/set-state-in-effect
+
     setState(next);
   }, [isControlled, options.value]);
 

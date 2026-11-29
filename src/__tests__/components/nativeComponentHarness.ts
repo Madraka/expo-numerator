@@ -1,3 +1,4 @@
+/* eslint-disable react-hooks/refs -- test fake records the latest native props during render */
 import React from "react";
 import TestRenderer, { act } from "react-test-renderer";
 

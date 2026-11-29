@@ -117,6 +117,45 @@ export function setPhoneInputCountry(
   );
 }
 
+/**
+ * Re-synchronizes a controlled phone input with its external `value`. When the
+ * incoming value names the same number as the one being edited (or echoes the
+ * current text), the editable text, focus, and caret are kept so a parent that
+ * stores `onValueChange` output does not rebuild and corrupt in-progress text.
+ */
+export function syncControlledPhoneInputState(
+  current: PhoneInputState,
+  options: PhoneInputOptions,
+): PhoneInputState {
+  const external = emptyStringAsNull(options.value);
+
+  if (typeof external === "string" && external === current.text) {
+    return current;
+  }
+
+  const incomingE164 =
+    external === null || external === undefined
+      ? null
+      : typeof external === "string"
+        ? external
+        : external.e164;
+
+  if (incomingE164 === (current.value?.e164 ?? null)) {
+    return current;
+  }
+
+  const next = createPhoneInputState(options);
+
+  if (next.value !== null && next.value.e164 === current.value?.e164) {
+    return current;
+  }
+
+  return {
+    ...next,
+    isFocused: current.isFocused,
+  };
+}
+
 export function setPhoneInputSelection(
   state: PhoneInputState,
   selection: PhoneTextSelection,
@@ -467,15 +506,22 @@ function markCommitted(state: PhoneInputState): PhoneInputState {
 function getInitialExternalValue(
   options: PhoneInputOptions,
 ): string | PhoneValue | null | undefined {
-  if ("value" in options) {
-    return options.value;
+  // `value: undefined` means uncontrolled, matching React's own inputs.
+  if (options.value !== undefined) {
+    return emptyStringAsNull(options.value);
   }
 
-  if ("defaultValue" in options) {
-    return options.defaultValue;
+  if (options.defaultValue !== undefined) {
+    return emptyStringAsNull(options.defaultValue);
   }
 
-  return options.initialValue;
+  return emptyStringAsNull(options.initialValue);
+}
+
+function emptyStringAsNull(
+  value: string | PhoneValue | null | undefined,
+): string | PhoneValue | null | undefined {
+  return typeof value === "string" && value.trim() === "" ? null : value;
 }
 
 function getInputCountry(options: PhoneInputOptions): PhoneRegionCode | null {
