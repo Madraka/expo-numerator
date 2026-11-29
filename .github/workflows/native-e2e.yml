@@ -37,8 +37,9 @@ env:
   npm_config_fetch_retries: "5"
   npm_config_fetch_retry_mintimeout: "20000"
   npm_config_fetch_retry_maxtimeout: "120000"
-  # Pinned Maestro CLI; the installer reads MAESTRO_VERSION.
-  MAESTRO_VERSION: "2.12.1"
+  # Pinned Maestro CLI (the version the native jobs are green on); the
+  # installer reads MAESTRO_VERSION.
+  MAESTRO_VERSION: "2.13.0"
 
 jobs:
   android:
@@ -103,6 +104,15 @@ jobs:
           disable-animations: true
           emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
           script: adb install -r example/android/app/build/outputs/apk/release/app-release.apk && npm run payment-card:native-e2e:android
+
+      - name: Upload Maestro debug output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-debug-android
+          path: ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 7
 
   ios:
     name: iOS Simulator (Release + Maestro)
@@ -184,3 +194,12 @@ jobs:
 
       - name: Run payment-card Maestro flow
         run: npm run payment-card:native-e2e:ios
+
+      - name: Upload Maestro debug output
+        if: failure()
+        uses: actions/upload-artifact@cf430e030ddbb5b0abf93d22962f4752f3646cd9 # v7.0.2
+        with:
+          name: maestro-debug-ios
+          path: ~/.maestro/tests
+          if-no-files-found: ignore
+          retention-days: 7
