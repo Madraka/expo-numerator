@@ -6,8 +6,22 @@ tags:
 ---
 - launchApp:
     clearState: true
-- assertVisible:
-    id: expo-numerator-screen-overview
+# A fresh hosted emulator can show "Pixel Launcher isn't responding" over the
+# app, sometimes a few seconds after launch. Choose "Wait" whenever a system
+# ANR dialog is on screen and check again; nothing runs when it is absent
+# (iOS, healthy emulators).
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: expo-numerator-screen-overview
+          timeout: 10000
 - scrollUntilVisible:
     element:
       id: expo-numerator-page-payment-card
@@ -17,6 +31,11 @@ tags:
     centerElement: true
     visibilityPercentage: 50
     timeout: 60000
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
 - tapOn:
     id: expo-numerator-page-payment-card
 - assertVisible:
