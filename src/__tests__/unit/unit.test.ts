@@ -453,11 +453,24 @@ describe("unit registry and measurement domain", () => {
     ).toBe("1 kilometer");
   });
 
+  it("matches short unit symbols case-sensitively", () => {
+    expect(parseUnit("5 MHz").unit).toBe("megahertz");
+    expect(() => parseUnit("5 mHz")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 mA").unit).toBe("milliampere");
+    expect(() => parseUnit("5 MA")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 GB").unit).toBe("gigabyte");
+    expect(() => parseUnit("5 Gb")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 kB").unit).toBe("kilobyte");
+    expect(() => parseUnit("5 b")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 Meters").unit).toBe("meter");
+    expect(unit("1", "METER").unit).toBe("meter");
+  });
+
   it("protects built-in units and aliases from silent overwrite", () => {
     const labels = {
-      short: "mb",
-      narrow: "mb",
-      long: { one: "mb", other: "mb" },
+      short: "MB",
+      narrow: "MB",
+      long: { one: "MB", other: "MB" },
     };
 
     expect(() =>

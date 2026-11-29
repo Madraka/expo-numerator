@@ -7,7 +7,12 @@ import type {
 import { NumeratorError } from "../core/errors/NumeratorError";
 
 const units = new Map<string, UnitMeta>();
+// Word aliases ("meters", "Kilogram") and canonical codes match without
+// regard to case. Short symbols (up to three characters) must match exactly:
+// "mHz"/"MHz", "mA"/"MA" and "b"/"B" are different units.
 const aliases = new Map<string, string>();
+const exactAliases = new Map<string, string>();
+const CASE_SENSITIVE_ALIAS_MAX_LENGTH = 3;
 
 export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
   unitRegistration("meter", "length", "m", "meter", "meters", "1", ["metre"]),
@@ -323,8 +328,10 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
   ),
   unitRegistration("bit", "data", "bit", "bit", "bits", "0.125"),
   unitRegistration("byte", "data", "B", "byte", "bytes", "1"),
+  // Lowercase "b" means bit in SI, so "kb"/"mb"/"gb"/"tb" are not byte
+  // aliases; "kB" is the SI symbol for kilobyte.
   unitRegistration("kilobyte", "data", "KB", "kilobyte", "kilobytes", "1000", [
-    "kb",
+    "kB",
   ]),
   unitRegistration("kibibyte", "data", "KiB", "kibibyte", "kibibytes", "1024", [
     "kib",
@@ -336,7 +343,6 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "megabyte",
     "megabytes",
     "1000000",
-    ["mb"],
   ),
   unitRegistration(
     "mebibyte",
@@ -354,7 +360,6 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "gigabyte",
     "gigabytes",
     "1000000000",
-    ["gb"],
   ),
   unitRegistration(
     "gibibyte",
@@ -372,7 +377,6 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "terabyte",
     "terabytes",
     "1000000000000",
-    ["tb"],
   ),
   unitRegistration("hertz", "frequency", "Hz", "hertz", "hertz", "1", ["hz"]),
   unitRegistration(
@@ -736,7 +740,15 @@ export function getUnitMeta(unitCode: string): UnitMeta {
 }
 
 export function normalizeUnitCode(unitCode: string): string | null {
-  return aliases.get(normalizeUnitLookup(unitCode)) ?? null;
+  if (typeof unitCode !== "string") {
+    return null;
+  }
+
+  return (
+    exactAliases.get(normalizeExactUnitLookup(unitCode)) ??
+    aliases.get(normalizeUnitLookup(unitCode)) ??
+    null
+  );
 }
 
 export function isUnitCode(unitCode: string): boolean {
@@ -959,7 +971,9 @@ function assertNoBuiltInConflict(
   ];
 
   for (const candidate of candidates) {
-    const existing = aliases.get(normalizeUnitLookup(candidate));
+    const existing =
+      exactAliases.get(normalizeExactUnitLookup(candidate)) ??
+      aliases.get(normalizeUnitLookup(candidate));
 
     if (
       existing !== undefined &&
@@ -978,11 +992,30 @@ function assertNoBuiltInConflict(
 }
 
 function registerAlias(alias: string, code: string): void {
-  const normalized = normalizeUnitLookup(alias);
+  const exact = normalizeExactUnitLookup(alias);
 
-  if (normalized.length > 0) {
-    aliases.set(normalized, code);
+  if (exact.length === 0) {
+    return;
   }
+
+  exactAliases.set(exact, code);
+
+  if (isCaseInsensitiveAlias(exact, code)) {
+    aliases.set(normalizeUnitLookup(alias), code);
+  }
+}
+
+export function isCaseInsensitiveAlias(alias: string, code: string): boolean {
+  const exact = normalizeExactUnitLookup(alias);
+
+  return (
+    exact.length > CASE_SENSITIVE_ALIAS_MAX_LENGTH ||
+    exact.toLowerCase() === code
+  );
+}
+
+function normalizeExactUnitLookup(value: string): string {
+  return value.normalize("NFKC").trim().replace(/\s+/g, " ");
 }
 
 function normalizeUnitLookup(value: string): string {

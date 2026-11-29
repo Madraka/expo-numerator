@@ -8,6 +8,7 @@ import {
   getUnitAliases,
   getUnitMeta,
   normalizeUnitCode,
+  isCaseInsensitiveAlias,
 } from "../unit/unitRegistry";
 
 export function parseUnit(
@@ -79,12 +80,18 @@ function findUnitSuffix(
     .filter((candidate) => candidate.alias.trim().length > 0)
     .sort((left, right) => right.alias.length - left.alias.length);
 
-  const normalizedText = text.normalize("NFKC").toLowerCase();
+  const exactText = text.normalize("NFKC");
+  const normalizedText = exactText.toLowerCase();
 
   for (const candidate of candidates) {
-    const normalizedAlias = candidate.alias.normalize("NFKC").toLowerCase();
+    const exactAlias = candidate.alias.normalize("NFKC");
+    // Short symbols are case-sensitive ("5 mHz" is not megahertz, "5 Gb" is
+    // not gigabytes); word aliases and canonical codes are not.
+    const matches = isCaseInsensitiveAlias(exactAlias, candidate.code)
+      ? normalizedText.endsWith(exactAlias.toLowerCase())
+      : exactText.endsWith(exactAlias);
 
-    if (!normalizedText.endsWith(normalizedAlias)) {
+    if (!matches) {
       continue;
     }
 
