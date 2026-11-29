@@ -49,6 +49,19 @@ describe("Expo integration", () => {
     },
   );
 
+  it("normalizes platform locale identifiers with ICU keywords", () => {
+    expect(createExpoNumerator({ locale: "en-US@rg=trzzzz" }).locale).toBe(
+      "en-US",
+    );
+    expect(
+      createExpoNumerator({ locale: "tr-TR@calendar=gregorian" }).locale,
+    ).toBe("tr-TR");
+    expect(createExpoNumerator({ locale: "tr_TR" }).locale).toBe("tr-TR");
+    expect(() => createExpoNumerator({ locale: "not a locale" })).toThrow(
+      "INVALID_LOCALE",
+    );
+  });
+
   it("falls back safely when native metadata is not available", () => {
     expect(getNativePlatformInfo()).toEqual(
       expect.objectContaining({

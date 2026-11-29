@@ -14,7 +14,9 @@ public class ExpoNumeratorModule: Module {
     }
 
     Function("getPreferredLocale") {
-      return Locale.autoupdatingCurrent.identifier.replacingOccurrences(of: "_", with: "-")
+      // BCP 47 drops ICU keywords such as "@rg=gbzzzz" or "@calendar=japanese"
+      // that `identifier` can include and JavaScript cannot resolve.
+      return Locale.autoupdatingCurrent.identifier(.bcp47)
     }
 
     Function("getNumberSeparators") { (locale: String?) -> [String: String] in

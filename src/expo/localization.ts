@@ -18,6 +18,32 @@ type ExpoLocalizationModule = {
 
 let cachedLocalizationModule: ExpoLocalizationModule | null | undefined;
 
+/**
+ * Converts platform locale identifiers to BCP 47. Apple and ICU identifiers
+ * can carry `_` separators and `@key=value` keywords (`en_US@rg=gbzzzz`,
+ * `tr_TR@calendar=gregorian`) that are not valid language tags. Returns `null`
+ * when the identifier cannot be turned into a valid tag.
+ */
+export function toBcp47LocaleTag(
+  identifier: string | null | undefined,
+): string | null {
+  if (typeof identifier !== "string") {
+    return null;
+  }
+
+  const candidate = identifier.split("@")[0]!.trim().replace(/_/g, "-");
+
+  if (candidate.length === 0) {
+    return null;
+  }
+
+  try {
+    return Intl.getCanonicalLocales(candidate)[0] ?? null;
+  } catch {
+    return null;
+  }
+}
+
 export function getExpoLocalizationInfo(): ExpoLocalizationInfo {
   const expoInfo = readExpoLocalizationInfo();
 
@@ -25,7 +51,7 @@ export function getExpoLocalizationInfo(): ExpoLocalizationInfo {
     return expoInfo;
   }
 
-  const nativeLocale = getNativePreferredLocale();
+  const nativeLocale = toBcp47LocaleTag(getNativePreferredLocale());
 
   if (nativeLocale) {
     return {
