@@ -161,7 +161,11 @@ jobs:
 
       - name: Build and install Release app
         working-directory: example
-        run: npx expo run:ios --configuration Release --device "$IOS_UDID" --no-bundler
+        run: |
+          # Expo CLI caches its devicectl probe in ~/.expo and fails with ENOENT
+          # when that directory does not exist yet on a fresh runner.
+          mkdir -p "$HOME/.expo"
+          npx expo run:ios --configuration Release --device "$IOS_UDID" --no-bundler
 
       - name: Install Maestro
         run: |
