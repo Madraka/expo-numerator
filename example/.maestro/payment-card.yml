@@ -12,6 +12,11 @@ tags:
     element:
       id: expo-numerator-page-payment-card
     direction: DOWN
+    # Small emulator screens (320x640) leave targets at the edge; center
+    # them and allow slow hosted emulators more time.
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - tapOn:
     id: expo-numerator-page-payment-card
 - assertVisible:
@@ -20,6 +25,9 @@ tags:
     element:
       id: expo-numerator-card-screen-protection
     direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - assertVisible: "Enabled for this route"
 - tapOn:
     id: expo-numerator-card-screen-protection
@@ -28,6 +36,9 @@ tags:
     element:
       id: expo-numerator-card-number-input
     direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - tapOn:
     id: expo-numerator-card-number-input
 - inputText: "4242424242424242"
@@ -45,11 +56,17 @@ tags:
     element:
       id: expo-numerator-card-redacted-state
     direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - assertVisible: ".*last4=4242.*number=complete.*expiry=complete.*cvc=complete.*"
 - scrollUntilVisible:
     element:
       id: expo-numerator-card-handoff
     direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - tapOn:
     id: expo-numerator-card-handoff
 - assertVisible: ".*Provider handoff simulated for 16-digit PAN.*"
