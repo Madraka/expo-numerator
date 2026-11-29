@@ -20,12 +20,20 @@ export const DEFAULT_PAYMENT_CARD_NUMBER_GROUPING = Object.freeze([
   4, 4, 4, 4, 3,
 ]);
 
+// Generous cap on raw text (spaces, hyphens, full-width forms included).
+const MAX_RAW_CARD_INPUT_LENGTH = 256;
+
 export function normalizePaymentCardNumber(number: string): string {
   if (typeof number !== "string") {
     throw invalidNumber("type", 0);
   }
 
-  const normalized = normalizeDigits(number);
+  // Reject absurd input before doing per-character work on it.
+  if (number.length > MAX_RAW_CARD_INPUT_LENGTH) {
+    throw invalidNumber("length", 0);
+  }
+
+  const normalized = normalizeDigits(number.normalize("NFKC"));
 
   if (!/^[\d\s-]*$/.test(normalized)) {
     throw invalidNumber("characters", countAsciiDigits(normalized));
@@ -41,7 +49,12 @@ export function normalizePaymentCardNumber(number: string): string {
 }
 
 export function sanitizePaymentCardNumberInput(number: string): string {
-  return Array.from(normalizeDigits(number), (character) =>
+  const raw =
+    typeof number === "string"
+      ? number.slice(0, MAX_RAW_CARD_INPUT_LENGTH)
+      : "";
+
+  return Array.from(normalizeDigits(raw.normalize("NFKC")), (character) =>
     /\d/.test(character) ? character : "",
   )
     .join("")
@@ -82,11 +95,17 @@ export function maskPaymentCardNumber(
 
   const hiddenLength = Math.max(0, digits.length - visibleEnd);
   const masked = `${maskCharacter.repeat(hiddenLength)}${visibleDigits}`;
-  const grouping = validateGrouping(
-    options.grouping ?? DEFAULT_PAYMENT_CARD_NUMBER_GROUPING,
-  );
 
-  return groupPaymentCardDigits(masked, grouping).join(" ");
+  if (options.grouping === undefined) {
+    // Group from the right so the visible digits stay one group for 14-, 15-
+    // and 19-digit numbers ("••• •••• •••• 0005", not "•••• •••• •••0 005").
+    return groupFromEnd(masked, 4).join(" ");
+  }
+
+  return groupPaymentCardDigits(
+    masked,
+    validateGrouping(options.grouping),
+  ).join(" ");
 }
 
 export function getPaymentCardLast4(number: string): string {
@@ -178,6 +197,17 @@ function validateMaskCharacter(character: string): string {
   }
 
   return character;
+}
+
+function groupFromEnd(text: string, size: number): string[] {
+  const characters = Array.from(text);
+  const groups: string[] = [];
+
+  for (let end = characters.length; end > 0; end -= size) {
+    groups.unshift(characters.slice(Math.max(0, end - size), end).join(""));
+  }
+
+  return groups;
 }
 
 function groupPaymentCardDigits(

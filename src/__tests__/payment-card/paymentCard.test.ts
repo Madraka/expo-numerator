@@ -14,6 +14,27 @@ import {
 } from "../../payment-card";
 
 describe("payment-card domain", () => {
+  it("masks non-16-digit numbers without splitting the visible digits", () => {
+    expect(maskPaymentCardNumber("378282246310005", { style: "grouped" })).toBe(
+      "••• •••• •••• 0005",
+    );
+    expect(
+      maskPaymentCardNumber("4242424242424242424", { style: "grouped" }),
+    ).toBe("••• •••• •••• •••• 2424");
+    expect(
+      maskPaymentCardNumber("4242424242424242", { style: "grouped" }),
+    ).toBe("•••• •••• •••• 4242");
+  });
+
+  it("accepts full-width digits and rejects absurdly long input early", () => {
+    expect(passesPaymentCardChecksum("４２４２４２４２４２４２４２４２")).toBe(
+      true,
+    );
+    expect(() => passesPaymentCardChecksum("1".repeat(100_000))).toThrow(
+      "INVALID_PAYMENT_CARD_NUMBER",
+    );
+  });
+
   it("normalizes Unicode digits and formats generic card-number groups", () => {
     expect(normalizePaymentCardNumber("٤٢٤٢-٤٢٤٢ ٤٢٤٢ ٤٢٤٢")).toBe(
       "4242424242424242",

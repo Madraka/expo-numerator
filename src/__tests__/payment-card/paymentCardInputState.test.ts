@@ -25,6 +25,25 @@ const VISA_TEST_NUMBER = "4242424242424242";
 const AMEX_TEST_NUMBER = "378282246310005";
 
 describe("payment-card input state", () => {
+  it("keeps the expiry incomplete while a four-digit year is being typed", () => {
+    const options = { now: new Date(2026, 10, 15) };
+    let state = focusPaymentCardInputField(
+      createPaymentCardInputState(),
+      "expiry",
+      options,
+    );
+
+    state = applyPaymentCardExpiryText(state, "12/20");
+    expect(getPaymentCardInputPublicState(state, options).expiry.status).toBe(
+      "incomplete",
+    );
+
+    state = applyPaymentCardExpiryText(state, "12/2030");
+    expect(getPaymentCardInputPublicState(state, options).expiry.status).toBe(
+      "complete",
+    );
+  });
+
   it("formats pasted Unicode digits and places the caret after the same digit", () => {
     const state = applyPaymentCardNumberText(
       createPaymentCardInputState(),
