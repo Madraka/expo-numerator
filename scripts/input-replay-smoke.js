@@ -51,6 +51,59 @@ const scenarios = [
     },
   },
   {
+    name: "paste grouped integer without live formatting",
+    options: { locale: "en-US" },
+    steps: [{ type: "nativeTextChange", text: "1,234,567" }],
+    expected: {
+      text: "1234567",
+      value: "1234567",
+      selection: { start: 7, end: 7 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
+    name: "edit after blur grouping keeps integer magnitude",
+    options: { locale: "en-US" },
+    steps: [
+      { type: "nativeTextChange", text: "1234" },
+      { type: "blur" },
+      { type: "focus" },
+      { type: "nativeTextChange", text: "12345" },
+    ],
+    expected: {
+      text: "12345",
+      value: "12345",
+      selection: { start: 5, end: 5 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
+    name: "integer profile discards pasted fraction digits",
+    profile: { type: "integer", options: { locale: "en-US" } },
+    steps: [{ type: "nativeTextChange", text: "12.99" }],
+    expected: {
+      text: "12",
+      value: "12",
+      selection: { start: 2, end: 2 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
+    name: "zero-decimal money discards pasted fraction digits",
+    profile: { type: "money", currency: "JPY", options: { locale: "en-US" } },
+    steps: [{ type: "nativeTextChange", text: "1234.56" }],
+    expected: {
+      text: "1234",
+      value: "1234",
+      selection: { start: 4, end: 4 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
     name: "replace selected range",
     options: { locale: "en-US" },
     initial: { text: "1234.56", selection: { start: 2, end: 6 } },
@@ -147,16 +200,16 @@ const scenarios = [
     },
   },
   {
-    name: "integer profile strips decimal and sign",
+    name: "integer profile strips fraction and sign",
     profile: {
       type: "integer",
       options: { allowNegative: false, locale: "en-US" },
     },
     steps: [{ type: "nativeTextChange", text: "-123.45" }],
     expected: {
-      text: "12345",
-      value: "12345",
-      selection: { start: 5, end: 5 },
+      text: "123",
+      value: "123",
+      selection: { start: 3, end: 3 },
       isValid: true,
       errorCode: null,
     },
@@ -178,7 +231,7 @@ const scenarios = [
     },
   },
   {
-    name: "unit profile strips decimals for integer data units",
+    name: "unit profile discards fraction for integer data units",
     profile: {
       type: "unit",
       unit: "byte",
@@ -186,9 +239,9 @@ const scenarios = [
     },
     steps: [{ type: "nativeTextChange", text: "1.5" }],
     expected: {
-      text: "15",
-      value: "15",
-      selection: { start: 2, end: 2 },
+      text: "1",
+      value: "1",
+      selection: { start: 1, end: 1 },
       isValid: true,
       errorCode: null,
     },
@@ -315,6 +368,8 @@ function replayScenario(scenario) {
       state = numerator.applyNumberInputEdit(state, step.edit, options);
     } else if (step.type === "blur") {
       state = numerator.formatNumberInputOnBlur(state, options);
+    } else if (step.type === "focus") {
+      state = numerator.focusNumberInputState(state, options);
     } else {
       throw new Error(`Unknown replay step: ${step.type}`);
     }

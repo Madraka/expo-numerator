@@ -117,6 +117,45 @@ export function setPhoneInputCountry(
   );
 }
 
+/**
+ * Re-synchronizes a controlled phone input with its external `value`. When the
+ * incoming value names the same number as the one being edited (or echoes the
+ * current text), the editable text, focus, and caret are kept so a parent that
+ * stores `onValueChange` output does not rebuild and corrupt in-progress text.
+ */
+export function syncControlledPhoneInputState(
+  current: PhoneInputState,
+  options: PhoneInputOptions,
+): PhoneInputState {
+  const external = emptyStringAsNull(options.value);
+
+  if (typeof external === "string" && external === current.text) {
+    return current;
+  }
+
+  const incomingE164 =
+    external === null || external === undefined
+      ? null
+      : typeof external === "string"
+        ? external
+        : external.e164;
+
+  if (incomingE164 === (current.value?.e164 ?? null)) {
+    return current;
+  }
+
+  const next = createPhoneInputState(options);
+
+  if (next.value !== null && next.value.e164 === current.value?.e164) {
+    return current;
+  }
+
+  return {
+    ...next,
+    isFocused: current.isFocused,
+  };
+}
+
 export function setPhoneInputSelection(
   state: PhoneInputState,
   selection: PhoneTextSelection,
@@ -300,16 +339,68 @@ function formatEditablePhoneText(
 
   try {
     const meta = getGeneratedPhoneCountryMeta(country);
-    return formatEditableNationalDigits(sanitized.replace(/^0/, ""), meta);
+    const prefix = getTypedNationalPrefix(sanitized, meta);
+
+    if (prefix === null) {
+      return formatEditableNationalDigits(sanitized, meta);
+    }
+
+    // Keep the trunk prefix the user typed visible while the number is still
+    // partial, so the text does not flicker between "30 12" and "030 123" and
+    // the caret stays on the digit that was typed.
+    const body = formatEditableNationalDigits(
+      sanitized.slice(prefix.length),
+      meta,
+    );
+
+    if (body === "" || body.startsWith(prefix)) {
+      return body === "" ? prefix : body;
+    }
+
+    return `${prefix}${prefix === "8" ? " " : ""}${body}`;
   } catch {
     return sanitized;
   }
+}
+
+/**
+ * Returns the national trunk prefix ("0", or "8" for RU/KZ) when the typed
+ * digits start with it. Countries without a trunk prefix (for example Italy,
+ * where the leading 0 belongs to the number) never lose a digit.
+ */
+function getTypedNationalPrefix(
+  sanitized: string,
+  meta: ReturnType<typeof getGeneratedPhoneCountryMeta>,
+): string | null {
+  const prefix =
+    meta.nationalPrefixMode === "leading-zero"
+      ? "0"
+      : meta.nationalPrefixMode === "leading-eight"
+        ? "8"
+        : null;
+
+  return prefix !== null && sanitized.startsWith(prefix) ? prefix : null;
 }
 
 function formatEditableNationalDigits(
   digits: string,
   meta: ReturnType<typeof getGeneratedPhoneCountryMeta>,
 ): string {
+  const completeFormat = meta.availableFormats?.find(
+    (availableFormat) =>
+      (!availableFormat.leadingDigits?.length ||
+        availableFormat.leadingDigits.some((pattern) =>
+          new RegExp(`^(?:${pattern})`).test(digits),
+        )) &&
+      new RegExp(`^(?:${availableFormat.pattern})$`).test(digits),
+  );
+
+  // A complete number uses the same format the formatter would pick, instead
+  // of the first partial format whose group lengths happen to fit.
+  if (completeFormat !== undefined && isCompleteNationalNumber(digits, meta)) {
+    return formatNationalSignificantNumber(digits, meta);
+  }
+
   const matchingFormat = meta.availableFormats?.find((availableFormat) => {
     if (
       availableFormat.leadingDigits?.length &&
@@ -336,6 +427,16 @@ function formatEditableNationalDigits(
   }
 
   return formatGroupedDigits(digits, meta.nationalGroups);
+}
+
+function isCompleteNationalNumber(
+  digits: string,
+  meta: ReturnType<typeof getGeneratedPhoneCountryMeta>,
+): boolean {
+  return (
+    meta.possibleLengths.includes(digits.length) &&
+    new RegExp(`^(?:${meta.validPattern})$`).test(digits)
+  );
 }
 
 function getAvailableFormatGroups(pattern: string): readonly number[] {
@@ -393,28 +494,47 @@ function getVisiblePhoneDigitCaret(
 ): number {
   const beforeCaret = sanitized.slice(0, sanitizedCaret);
   let digitCount = countPhoneDigits(beforeCaret);
+  const prefix = getCountryTrunkPrefix(country);
 
   if (
-    country !== null &&
+    prefix !== null &&
     !sanitized.startsWith("+") &&
-    sanitized.startsWith("0") &&
-    !formatted.startsWith("0") &&
+    sanitized.startsWith(prefix) &&
+    !formatted.startsWith(prefix) &&
     sanitizedCaret > 0
   ) {
     digitCount -= 1;
   }
 
   if (
-    country !== null &&
+    prefix !== null &&
     !sanitized.startsWith("+") &&
-    !sanitized.startsWith("0") &&
-    formatted.startsWith("0") &&
+    !sanitized.startsWith(prefix) &&
+    formatted.startsWith(prefix) &&
     sanitizedCaret > 0
   ) {
     digitCount += 1;
   }
 
   return Math.max(0, digitCount);
+}
+
+function getCountryTrunkPrefix(country: PhoneRegionCode | null): string | null {
+  if (country === null) {
+    return null;
+  }
+
+  try {
+    return getTypedNationalPrefix(
+      getGeneratedPhoneCountryMeta(country).nationalPrefixMode ===
+        "leading-eight"
+        ? "8"
+        : "0",
+      getGeneratedPhoneCountryMeta(country),
+    );
+  } catch {
+    return null;
+  }
 }
 
 function getSanitizedPhoneCaret(
@@ -467,15 +587,22 @@ function markCommitted(state: PhoneInputState): PhoneInputState {
 function getInitialExternalValue(
   options: PhoneInputOptions,
 ): string | PhoneValue | null | undefined {
-  if ("value" in options) {
-    return options.value;
+  // `value: undefined` means uncontrolled, matching React's own inputs.
+  if (options.value !== undefined) {
+    return emptyStringAsNull(options.value);
   }
 
-  if ("defaultValue" in options) {
-    return options.defaultValue;
+  if (options.defaultValue !== undefined) {
+    return emptyStringAsNull(options.defaultValue);
   }
 
-  return options.initialValue;
+  return emptyStringAsNull(options.initialValue);
+}
+
+function emptyStringAsNull(
+  value: string | PhoneValue | null | undefined,
+): string | PhoneValue | null | undefined {
+  return typeof value === "string" && value.trim() === "" ? null : value;
 }
 
 function getInputCountry(options: PhoneInputOptions): PhoneRegionCode | null {

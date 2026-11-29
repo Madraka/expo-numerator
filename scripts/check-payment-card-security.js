@@ -132,6 +132,36 @@ function assertComponentBoundary() {
     );
   }
 
+  for (const rawTextCallback of [
+    '"onChange"',
+    '"onEndEditing"',
+    '"onKeyPress"',
+    '"onSubmitEditing"',
+  ]) {
+    assert.equal(
+      component.includes(rawTextCallback),
+      true,
+      `component does not list ${rawTextCallback} as protected`
+    );
+  }
+
+  // Protected props must be removed at runtime, not only omitted in types.
+  for (const field of ["Number", "Expiry", "SecurityCode"]) {
+    assert.equal(
+      component.includes(`...safe${field}InputProps`),
+      true,
+      `${field} field props are spread without runtime stripping`
+    );
+  }
+  assert.equal(component.includes("stripProtectedTextInputProps"), true);
+  assert.equal(
+    /validate\(\) \{[\s\S]*?numberRef\.current\?\.blur\(\);[\s\S]*?input\.validate\(\)/.test(
+      component
+    ),
+    true,
+    "validate() must blur native fields before committing"
+  );
+
   assert.equal(component.includes("secureTextEntry: true"), true);
   assert.equal(component.includes("disableFullscreenUI: true"), true);
   assert.equal(

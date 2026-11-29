@@ -46,36 +46,39 @@ let cachedNativeComponents: {
   };
 } | null = null;
 
-type ProtectedTextInputProp =
-  | "autoCapitalize"
-  | "autoComplete"
-  | "autoCorrect"
-  | "children"
-  | "clearTextOnFocus"
-  | "contextMenuHidden"
-  | "defaultValue"
-  | "disableFullscreenUI"
-  | "disableKeyboardShortcuts"
-  | "importantForAutofill"
-  | "inputMode"
-  | "keyboardType"
-  | "maxLength"
-  | "multiline"
-  | "onBlur"
-  | "onChange"
-  | "onChangeText"
-  | "onEndEditing"
-  | "onFocus"
-  | "onKeyPress"
-  | "onSelectionChange"
-  | "onSubmitEditing"
-  | "secureTextEntry"
-  | "selection"
-  | "selectionState"
-  | "selectTextOnFocus"
-  | "spellCheck"
-  | "textContentType"
-  | "value";
+const PROTECTED_TEXT_INPUT_PROPS = [
+  "autoCapitalize",
+  "autoComplete",
+  "autoCorrect",
+  "children",
+  "clearTextOnFocus",
+  "contextMenuHidden",
+  "defaultValue",
+  "disableFullscreenUI",
+  "disableKeyboardShortcuts",
+  "importantForAutofill",
+  "inputMode",
+  "keyboardType",
+  "maxLength",
+  "multiline",
+  "onBlur",
+  "onChange",
+  "onChangeText",
+  "onEndEditing",
+  "onFocus",
+  "onKeyPress",
+  "onSelectionChange",
+  "onSubmitEditing",
+  "secureTextEntry",
+  "selection",
+  "selectionState",
+  "selectTextOnFocus",
+  "spellCheck",
+  "textContentType",
+  "value",
+] as const;
+
+type ProtectedTextInputProp = (typeof PROTECTED_TEXT_INPUT_PROPS)[number];
 
 export type PaymentCardFieldTextInputProps = Omit<
   TextInputProps,
@@ -173,7 +176,17 @@ export const PaymentCardInput = forwardRef<
         securityCodeRef.current?.blur();
       },
       clear: input.clear,
-      validate: input.validate,
+      validate() {
+        // Committing masks the number field. Blur the native fields first so
+        // the keyboard cannot keep editing a masked value (which would replace
+        // the PAN with its last four digits) and focused-field state cannot
+        // publish rolling last-four windows.
+        numberRef.current?.blur();
+        expiryRef.current?.blur();
+        securityCodeRef.current?.blur();
+
+        return input.validate();
+      },
       readSensitiveDetails: input.readSensitiveDetails,
     }),
     [input.clear, input.readSensitiveDetails, input.validate],
@@ -192,6 +205,11 @@ export const PaymentCardInput = forwardRef<
   }
 
   const { TextInput, View, reactNativeVersion } = getNativeComponents();
+  const safeNumberInputProps = stripProtectedTextInputProps(numberInputProps);
+  const safeExpiryInputProps = stripProtectedTextInputProps(expiryInputProps);
+  const safeSecurityCodeInputProps = stripProtectedTextInputProps(
+    securityCodeInputProps,
+  );
   const sensitiveKeyboardShortcutProps =
     !allowClipboardActions &&
     supportsPaymentCardKeyboardShortcutControl(reactNativeVersion)
@@ -202,9 +220,10 @@ export const PaymentCardInput = forwardRef<
     View,
     { style: containerStyle, testID },
     React.createElement(TextInput, {
-      ...numberInputProps,
+      ...safeNumberInputProps,
       ref: numberRef,
-      accessibilityLabel: numberInputProps?.accessibilityLabel ?? "Card number",
+      accessibilityLabel:
+        safeNumberInputProps?.accessibilityLabel ?? "Card number",
       autoCapitalize: "none",
       autoComplete: "cc-number",
       autoCorrect: false,
@@ -227,10 +246,10 @@ export const PaymentCardInput = forwardRef<
       value: input.state.numberText,
     }),
     React.createElement(TextInput, {
-      ...expiryInputProps,
+      ...safeExpiryInputProps,
       ref: expiryRef,
       accessibilityLabel:
-        expiryInputProps?.accessibilityLabel ?? "Expiration date",
+        safeExpiryInputProps?.accessibilityLabel ?? "Expiration date",
       autoCapitalize: "none",
       autoComplete: "cc-exp",
       autoCorrect: false,
@@ -251,10 +270,10 @@ export const PaymentCardInput = forwardRef<
       value: input.state.expiryText,
     }),
     React.createElement(TextInput, {
-      ...securityCodeInputProps,
+      ...safeSecurityCodeInputProps,
       ref: securityCodeRef,
       accessibilityLabel:
-        securityCodeInputProps?.accessibilityLabel ?? "Security code",
+        safeSecurityCodeInputProps?.accessibilityLabel ?? "Security code",
       autoCapitalize: "none",
       autoComplete: "cc-csc",
       autoCorrect: false,
@@ -280,6 +299,28 @@ export const PaymentCardInput = forwardRef<
     }),
   );
 });
+
+/**
+ * Removes protected props at runtime. `PaymentCardFieldTextInputProps` only
+ * omits them at the type level, so JavaScript callers, `as any` casts, or a
+ * spread of generic form-library props could otherwise attach raw text
+ * callbacks (for example `onChange`) that receive the full card number or CVC.
+ */
+function stripProtectedTextInputProps(
+  props: PaymentCardFieldTextInputProps | undefined,
+): PaymentCardFieldTextInputProps | undefined {
+  if (props === undefined || props === null) {
+    return undefined;
+  }
+
+  const safeProps: Record<string, unknown> = { ...props };
+
+  for (const key of PROTECTED_TEXT_INPUT_PROPS) {
+    delete safeProps[key];
+  }
+
+  return safeProps as PaymentCardFieldTextInputProps;
+}
 
 function getNativeComponents(): {
   readonly TextInput: TextInputComponent;

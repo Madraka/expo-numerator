@@ -11,6 +11,7 @@ import {
   resetPhoneInputState,
   setPhoneInputCountry,
   setPhoneInputSelection,
+  syncControlledPhoneInputState,
 } from "./phoneInputState";
 import type {
   PhoneInputOptions,
@@ -32,20 +33,47 @@ export function usePhoneInput(
   const pendingSelectionTimer = useRef<ReturnType<typeof setTimeout> | null>(
     null,
   );
-  const isControlled = "value" in options;
+  const isControlled = options.value !== undefined;
 
   useEffect(() => {
     if (isControlled) {
-      clearPendingFormattedSelection(
-        pendingFormattedSelection,
-        pendingSelectionTimer,
-      );
-      // Preserve the public controlled-input contract and clear any native
-      // selection repair before applying the newly committed external value.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setState(createPhoneInputState(options));
+      // Compare by phone number, not object identity: echoing onValueChange
+      // back through `value` keeps the editable text, focus, and caret.
+
+      setState((current) => {
+        const next = syncControlledPhoneInputState(current, options);
+
+        if (next !== current) {
+          clearPendingFormattedSelection(
+            pendingFormattedSelection,
+            pendingSelectionTimer,
+          );
+        }
+
+        return next;
+      });
     }
   }, [isControlled, options.value]);
+
+  const controlledCountry = options.country;
+  const syncedCountryRef = useRef(controlledCountry);
+
+  useEffect(() => {
+    if (syncedCountryRef.current === controlledCountry) {
+      return;
+    }
+
+    syncedCountryRef.current = controlledCountry;
+
+    if (controlledCountry !== undefined && controlledCountry !== null) {
+      // The `country` prop is controlled: a picker change must re-parse the
+      // current text for the newly selected country.
+      // eslint-disable-next-line react-hooks/set-state-in-effect
+      setState((current) =>
+        setPhoneInputCountry(current, controlledCountry, options),
+      );
+    }
+  }, [controlledCountry]);
 
   useEffect(
     () => () => {

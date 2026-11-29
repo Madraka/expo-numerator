@@ -53,6 +53,38 @@ export function createIbanInputState(
   });
 }
 
+/**
+ * Re-synchronizes a controlled IBAN input with its external `value`. When the
+ * incoming value has the same canonical characters as the text being edited,
+ * the editable state (focus, touched, caret, partial draft) is kept, so
+ * echoing `onValueChange` or `onChangeText` back through `value` cannot loop or
+ * move the caret. A `null` value only clears the input when the current draft
+ * already parses to a complete IBAN.
+ */
+export function syncControlledIbanInputState(
+  current: IbanInputState,
+  options: IbanInputOptions,
+): IbanInputState {
+  const external = options.value;
+
+  if (external === null || external === undefined) {
+    if (current.value === null) {
+      return current;
+    }
+  } else if (
+    sanitizeIbanInputText(getIbanValueText(external)) === current.normalized
+  ) {
+    return current;
+  }
+
+  const next = createIbanInputState(options);
+
+  return Object.freeze({
+    ...next,
+    isFocused: current.isFocused,
+  });
+}
+
 export function applyIbanInputText(
   state: IbanInputState,
   text: string,
@@ -252,7 +284,8 @@ function getInputValidation(
 function getInitialValue(
   options: IbanInputOptions,
 ): string | IbanValue | null | undefined {
-  if ("value" in options) {
+  // `value: undefined` means uncontrolled, matching React's own inputs.
+  if (options.value !== undefined) {
     return options.value;
   }
 

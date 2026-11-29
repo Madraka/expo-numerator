@@ -1,5 +1,8 @@
 import { parsePhone } from "./parsePhone";
-import { getGeneratedPhoneCountryMeta } from "./phoneRegistry";
+import {
+  getGeneratedPhoneCountriesByCallingCode,
+  getGeneratedPhoneCountryMeta,
+} from "./phoneRegistry";
 import type {
   GeneratedPhoneCountryMeta,
   PhoneFormatOptions,
@@ -29,11 +32,13 @@ export function formatPhone(
     return `tel:${phoneValue.e164}`;
   }
 
-  const meta = getGeneratedPhoneCountryMeta(
-    options.region ??
-      phoneValue.region ??
-      phoneValue.possibleRegions[0] ??
-      "US",
+  const meta = getFormattingMeta(
+    getGeneratedPhoneCountryMeta(
+      options.region ??
+        phoneValue.region ??
+        phoneValue.possibleRegions[0] ??
+        "US",
+    ),
   );
   const national = formatNationalNumber(phoneValue.nationalNumber, meta);
 
@@ -48,40 +53,38 @@ export function formatPhone(
   )}`;
 }
 
+/**
+ * libphonenumber formats with the main country's metadata for a calling code.
+ * Territories that share a calling code but define no formats of their own
+ * (GG/JE/IM use GB's, CC/CX use AU's, BL uses GP's, …) inherit them.
+ */
+function getFormattingMeta(
+  meta: GeneratedPhoneCountryMeta,
+): GeneratedPhoneCountryMeta {
+  if (meta.availableFormats !== undefined && meta.availableFormats.length > 0) {
+    return meta;
+  }
+
+  const mainMeta = getGeneratedPhoneCountriesByCallingCode(
+    meta.countryCallingCode,
+  ).find(
+    (candidate) =>
+      candidate.mainCountryForCode === true &&
+      candidate.availableFormats !== undefined &&
+      candidate.availableFormats.length > 0,
+  );
+
+  return mainMeta ?? meta;
+}
+
 export function formatNationalNumber(
   nationalNumber: string,
   meta: GeneratedPhoneCountryMeta,
 ): string {
-  const grouped = formatNationalSignificantNumber(
-    nationalNumber,
-    meta,
-    "national",
-  );
-
-  if (
-    meta.availableFormats?.some((format) =>
-      matchesAvailableFormat(nationalNumber, format),
-    )
-  ) {
-    return grouped;
-  }
-
-  if (meta.nationalPrefixMode === "nanp" && nationalNumber.length === 10) {
-    return `(${nationalNumber.slice(0, 3)}) ${nationalNumber.slice(
-      3,
-      6,
-    )}-${nationalNumber.slice(6)}`;
-  }
-
-  if (meta.nationalPrefixMode === "leading-zero") {
-    return `0${grouped}`;
-  }
-
-  if (meta.nationalPrefixMode === "leading-eight") {
-    return `8 ${grouped}`;
-  }
-
-  return grouped;
+  // Like libphonenumber, a number that matches none of the region's formats
+  // is returned as its unformatted national significant number instead of
+  // being grouped by a guessed pattern.
+  return formatNationalSignificantNumber(nationalNumber, meta, "national");
 }
 
 export function formatNationalSignificantNumber(
@@ -89,7 +92,8 @@ export function formatNationalSignificantNumber(
   meta: GeneratedPhoneCountryMeta,
   mode: "national" | "international" = "national",
 ): string {
-  const availableFormat = meta.availableFormats?.find((format) =>
+  const formats = getFormatsForMode(meta, mode);
+  const availableFormat = formats.find((format) =>
     matchesAvailableFormat(nationalNumber, format),
   );
 
@@ -97,7 +101,28 @@ export function formatNationalSignificantNumber(
     return applyAvailableFormat(nationalNumber, availableFormat, meta, mode);
   }
 
-  return formatGroupedDigits(nationalNumber, meta.nationalGroups);
+  return nationalNumber;
+}
+
+/**
+ * libphonenumber builds a separate international format list when a region
+ * declares any `intlFormat`; formats marked "NA" are excluded from it, so
+ * such numbers stay unformatted internationally.
+ */
+function getFormatsForMode(
+  meta: GeneratedPhoneCountryMeta,
+  mode: "national" | "international",
+): NonNullable<GeneratedPhoneCountryMeta["availableFormats"]> {
+  const formats = meta.availableFormats ?? [];
+
+  if (
+    mode === "national" ||
+    !formats.some((format) => format.internationalFormat !== undefined)
+  ) {
+    return formats;
+  }
+
+  return formats.filter((format) => format.internationalFormat !== "NA");
 }
 
 function matchesAvailableFormat(
@@ -127,35 +152,40 @@ function applyAvailableFormat(
   mode: "national" | "international",
 ): string {
   const pattern = new RegExp(`^(?:${availableFormat.pattern})$`);
-  const match = pattern.exec(nationalNumber);
-  const replacement =
+  const template =
     mode === "international" &&
     availableFormat.internationalFormat !== undefined &&
     availableFormat.internationalFormat !== "NA"
       ? availableFormat.internationalFormat
-      : availableFormat.format;
-  const formatted = nationalNumber.replace(pattern, replacement);
+      : mode === "national" &&
+          availableFormat.nationalPrefixFormattingRule !== undefined
+        ? applyNationalPrefixFormattingRule(
+            availableFormat.format,
+            availableFormat.nationalPrefixFormattingRule,
+            meta.nationalPrefix ?? "",
+          )
+        : availableFormat.format;
 
-  if (
-    mode === "international" ||
-    match === null ||
-    availableFormat.nationalPrefixFormattingRule === undefined
-  ) {
-    return formatted;
-  }
+  return nationalNumber.replace(pattern, template);
+}
 
-  const firstGroup = match[1];
-
-  if (firstGroup === undefined) {
-    return formatted;
-  }
-
-  const nationalPrefix = meta.nationalPrefix ?? "";
-  const formattedFirstGroup = availableFormat.nationalPrefixFormattingRule
-    .replace(/\$NP/g, nationalPrefix)
-    .replace(/\$FG/g, firstGroup);
-
-  return formatted.replace(firstGroup, formattedFirstGroup);
+/**
+ * Mirrors libphonenumber's `formatNsnUsingPattern`: the national prefix rule
+ * replaces the first group token *inside the format template* (for Argentina
+ * mobile "$2 15-$3-$4" becomes "0$2 15-$3-$4"). Replacing the first group's
+ * digits in the already formatted string corrupted numbers whose first
+ * template token is not $1.
+ */
+function applyNationalPrefixFormattingRule(
+  format: string,
+  rule: string,
+  nationalPrefix: string,
+): string {
+  return format.replace(/\$\d/, (firstGroupToken) =>
+    rule
+      .replace(/\$NP/g, () => nationalPrefix)
+      .replace(/\$FG/g, () => firstGroupToken),
+  );
 }
 
 export function formatGroupedDigits(

@@ -102,7 +102,11 @@ function parseLooseDecimal(
     throwParseFailed(original, "Missing numeric magnitude.");
   }
 
-  const decimalSeparator = chooseLooseDecimalSeparator(magnitude, symbols);
+  const decimalSeparator = chooseLooseDecimalSeparator(
+    magnitude,
+    symbols,
+    original,
+  );
   const parts =
     decimalSeparator === null
       ? [magnitude]
@@ -113,6 +117,9 @@ function parseLooseDecimal(
   }
 
   const [rawInteger = "", rawFraction = ""] = parts;
+
+  assertLooseGrouping(rawInteger, symbols, original);
+
   const integer = rawInteger.replace(COMMON_SEPARATOR_PATTERN, "");
 
   if (!/^\d+$/.test(integer)) {
@@ -155,6 +162,7 @@ function isStrictInteger(integerPart: string, symbols: LocaleSymbols): boolean {
 function chooseLooseDecimalSeparator(
   magnitude: string,
   symbols: LocaleSymbols,
+  original: string,
 ): string | null {
   const candidates = unique([symbols.decimal, ".", ","]);
   const positions = candidates
@@ -174,6 +182,17 @@ function chooseLooseDecimalSeparator(
   const before = winner.index;
   const separatorCount = countOccurrences(magnitude, winner.separator);
 
+  // A separator that occurs more than once can only be grouping: "1.234.567"
+  // is 1234567, never 1234.567. A different separator before it would put a
+  // decimal ahead of grouping, which is not a valid layout.
+  if (separatorCount > 1) {
+    if (positions.length > 1) {
+      throwParseFailed(original, "Decimal separator before grouping.");
+    }
+
+    return null;
+  }
+
   if (
     positions.length === 1 &&
     separatorCount === 1 &&
@@ -186,6 +205,41 @@ function chooseLooseDecimalSeparator(
   }
 
   return winner.separator;
+}
+
+/**
+ * In loose mode any of "." or "," may group the integer part, but the groups
+ * must still have the locale's sizes ("1.2.3,4" is rejected, "1,00,000" in
+ * en-IN and "1.234.567" are accepted).
+ */
+function assertLooseGrouping(
+  rawInteger: string,
+  symbols: LocaleSymbols,
+  original: string,
+): void {
+  const groups = rawInteger.split(COMMON_SEPARATOR_PATTERN);
+
+  if (groups.length < 2) {
+    return;
+  }
+
+  const primary = symbols.grouping.primary;
+  const secondary = symbols.grouping.secondary ?? primary;
+  const last = groups[groups.length - 1]!;
+  const middle = groups.slice(1, -1);
+  const first = groups[0]!;
+
+  if (
+    last.length !== primary ||
+    middle.some((group) => group.length !== secondary) ||
+    first.length === 0 ||
+    first.length > Math.max(primary, secondary)
+  ) {
+    throw new NumeratorError("INVALID_GROUPING", {
+      value: original,
+      locale: symbols.locale,
+    });
+  }
 }
 
 function splitAtLast(text: string, separator: string): [string, string] {

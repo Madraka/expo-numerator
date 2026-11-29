@@ -133,9 +133,15 @@ is available; EAS access is not required for a release.
   Expo account has access to hosted Maestro runners.
 - `Publish` runs only for tags matching `v*.*.*`. The tag must match
   `package.json` as `v${version}` because `release:check` reads
-  `GITHUB_REF_NAME`. It runs the full release gate, creates a tarball, publishes
-  to npm through OIDC Trusted Publishing with provenance, and creates a GitHub
-  Release with the tarball asset.
+  `GITHUB_REF_NAME`. It runs in three least-privilege jobs: `build` (read-only
+  token, no persisted checkout credentials) installs dependencies, runs the
+  full release gate, packs the tarball and extracts the version's CHANGELOG
+  section; `publish` (the only job with `id-token: write`, installing nothing
+  from the lockfile) publishes the tarball through OIDC Trusted Publishing
+  with provenance; `release` (the only job with `contents: write`) creates the
+  GitHub Release with the tarball and that version's notes. `release:check`
+  fails if workflow-wide write/OIDC permissions or dependency installs in the
+  OIDC job come back.
 - The publish job installs npm 11.5.1 or newer because npm Trusted Publishing
   requires npm 11.5.1+ and Node.js 22.14.0+.
 

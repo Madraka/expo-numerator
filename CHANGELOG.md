@@ -18,12 +18,83 @@
   `PaymentCardInput` focus/blur now type-check against React Native 0.87+'s
   Strict TypeScript API by typing forwarded refs as
   `ComponentRef<typeof TextInput>`, which stays valid for older peers.
+- Number inputs no longer change the value after blur: focus removes the
+  blur grouping, and pasted grouping is recognized without
+  `formatWhileEditing`, so `1,234` + `5` stays `12345` and pasting `1,234`
+  into `MoneyInput` stays `1234`
+  ([#3](https://github.com/Madraka/expo-numerator/issues/3)).
+- `value: undefined` now means uncontrolled for every input component, so
+  `defaultValue`/`initialValue` render and uncontrolled text survives prop
+  changes ([#4](https://github.com/Madraka/expo-numerator/issues/4)).
+- Controlled `NumberInput`, `PhoneInput` and `IbanInput` compare the external
+  value by content and keep text, focus and caret when the parent echoes it,
+  fixing infinite update loops and uneditable cents
+  ([#5](https://github.com/Madraka/expo-numerator/issues/5)).
+- Integer and zero-decimal inputs discard pasted fraction digits instead of
+  gluing them on (`12.99` → `12`, not `1299`)
+  ([#6](https://github.com/Madraka/expo-numerator/issues/6)).
+- Phone region and type resolution follows libphonenumber for shared calling
+  codes: `+1 201…` is US, +1 800/900 numbers are toll-free/premium-rate and no
+  longer mobile-eligible, GG/JE/YT mobiles are recognized, and national input
+  starting with the calling-code digits stays national
+  ([#7](https://github.com/Madraka/expo-numerator/issues/7),
+  [#8](https://github.com/Madraka/expo-numerator/issues/8),
+  [#9](https://github.com/Madraka/expo-numerator/issues/9)).
+- Phone formatting applies the national prefix rule to the format template
+  (Argentina mobiles no longer corrupt digits), inherits main-country formats
+  for shared-code territories, and leaves unmatched numbers unformatted
+  ([#10](https://github.com/Madraka/expo-numerator/issues/10)).
+- `PhoneInput` keeps typed trunk prefixes and Italian leading zeros, and the
+  `country` prop re-parses the text when it changes
+  ([#11](https://github.com/Madraka/expo-numerator/issues/11)).
+- Unregistered locales never borrow another locale's separators: symbols are
+  derived from `Intl.NumberFormat` when no same-language locale matches, so
+  `parseNumber("1,500", { locale: "pl-PL" })` is `1.5`
+  ([#12](https://github.com/Madraka/expo-numerator/issues/12)).
+- Loose parsing treats a repeated separator as grouping (`1.234.567` →
+  `1234567`) and validates group sizes
+  ([#13](https://github.com/Madraka/expo-numerator/issues/13)).
+- `parseMoney` accepts exactly one target currency marker as a prefix or
+  suffix, no longer detects ZAR's `R` inside `EUR`/`TRY`/`BRL`, strips bidi
+  marks, and parses every `formatMoney` output back
+  ([#14](https://github.com/Madraka/expo-numerator/issues/14),
+  [#15](https://github.com/Madraka/expo-numerator/issues/15)).
+- Components rendered from the ESM build no longer throw
+  `require is not defined` under Node ESM, Vite or webpack, and
+  expo-localization is detected there
+  ([#16](https://github.com/Madraka/expo-numerator/issues/16)).
+- iOS device locales with ICU keywords (`@rg=…`, `@calendar=…`) no longer
+  crash `createExpoNumerator`/`NumeratorProvider`; device locales that cannot
+  be resolved fall back to `fallbackLocale`
+  ([#18](https://github.com/Madraka/expo-numerator/issues/18)).
+
+### 🔒 Security
+
+- `PaymentCardInput` now strips protected `TextInput` props (including
+  `onChange`, `onKeyPress`, `onEndEditing`, `onSubmitEditing`) from
+  `numberInputProps`, `expiryInputProps` and `securityCodeInputProps` at
+  runtime. They were only omitted in TypeScript, so JavaScript callers or
+  spread form-library props could receive the full card number or CVC.
+- `PaymentCardInput`'s `validate()` blurs the native fields before masking,
+  so further typing can no longer replace a masked card number or publish
+  rolling last-four values while the number field is still focused.
+- The npm publish workflow now runs dependency installs in a read-only job;
+  only a job that installs nothing from the lockfile can mint the npm Trusted
+  Publishing token, and only the release job can write to the repository.
 
 ### 💡 Others
 
 - Updated the development and example baseline to Expo SDK 58, React Native
   0.88.1, and React 19.3. The native module keeps the Expo Modules 1.0 DSL;
   Expo Modules 2.0 is still beta in SDK 58.
+- Runtime `.mjs`/`.cjs` files ship without comments or dangling
+  `sourceMappingURL` references, and the generated phone metadata omits
+  fields duplicated by the typed patterns (ESM metadata 371 KB → 341 KB).
+- Shipped agent guidance no longer contains a local absolute path, and
+  `release:check` guards against it
+  ([#17](https://github.com/Madraka/expo-numerator/issues/17)).
+- Added React component tests, a libphonenumber region/type/format parity
+  sweep, and a `formatMoney` → `parseMoney` round-trip test.
 - Added a GitHub Actions `Native E2E` workflow that builds the example app as
   Android Emulator and iOS Simulator Release builds and runs the shared
   payment-card Maestro flow.

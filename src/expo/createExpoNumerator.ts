@@ -4,6 +4,7 @@ import type {
 } from "../ExpoNumeratorModule.types";
 import {
   getExpoLocalizationInfo,
+  toBcp47LocaleTag,
   type ExpoLocalizationInfo,
 } from "./localization";
 import {
@@ -125,6 +126,30 @@ export type ExpoNumerator = {
   getNumberInputOptions: (options?: NumberInputOptions) => NumberInputOptions;
 };
 
+/**
+ * Resolves the requested locale after normalizing platform identifiers. A
+ * device-derived locale that still cannot be resolved falls back to
+ * `fallbackLocale` instead of crashing app start-up; an explicitly passed
+ * invalid locale keeps throwing the typed `INVALID_LOCALE` error.
+ */
+function resolveExpoLocale(
+  requestedLocale: string,
+  fallbackLocale: string,
+  isDeviceLocale: boolean,
+): string {
+  const normalized = toBcp47LocaleTag(requestedLocale) ?? requestedLocale;
+
+  try {
+    return resolveLocale({ locale: normalized, fallbackLocale });
+  } catch (error) {
+    if (!isDeviceLocale) {
+      throw error;
+    }
+
+    return resolveLocale({ locale: fallbackLocale });
+  }
+}
+
 export function createExpoNumerator(
   options: CreateExpoNumeratorOptions = {},
 ): ExpoNumerator {
@@ -134,7 +159,11 @@ export function createExpoNumerator(
     options.locale ??
     (options.useDeviceLocale === false ? null : localization.locale) ??
     fallbackLocale;
-  const locale = resolveLocale({ locale: requestedLocale, fallbackLocale });
+  const locale = resolveExpoLocale(
+    requestedLocale,
+    fallbackLocale,
+    options.locale == null,
+  );
   const platform = getNativePlatformInfo();
   const symbols = getLocaleSymbols(locale);
   const facade = createNumerator({ locale, fallbackLocale });
