@@ -34,6 +34,7 @@ function main() {
     linkPeer(appRoot, "react");
 
     smokeEsm(appRoot);
+    smokeEsmComponentRender(appRoot);
     smokeCjs(appRoot);
     smokeSubpaths(appRoot);
     smokePaymentCard(appRoot);
@@ -46,6 +47,47 @@ function main() {
   } finally {
     fs.rmSync(tempRoot, { force: true, recursive: true });
   }
+}
+
+// Renders the ESM input components in Node ESM against a minimal
+// react-native stand-in, so a bare require() in the .mjs tree (which is not
+// defined in ESM) fails the smoke instead of crashing consumers at render.
+function smokeEsmComponentRender(appRoot) {
+  linkPeer(appRoot, "react-test-renderer");
+  const stubRoot = path.join(appRoot, "node_modules", "react-native");
+
+  if (!fs.existsSync(stubRoot)) {
+    fs.mkdirSync(stubRoot, { recursive: true });
+    fs.writeFileSync(
+      path.join(stubRoot, "package.json"),
+      JSON.stringify({ name: "react-native", version: "0.0.0-smoke", main: "index.js" }),
+    );
+    fs.writeFileSync(
+      path.join(stubRoot, "index.js"),
+      [
+        "const React = require('react');",
+        "const host = (name) => React.forwardRef(function Host(props, ref) { return React.createElement(name, { ...props, ref: undefined }, props.children); });",
+        "exports.TextInput = host('TextInput');",
+        "exports.View = host('View');",
+        "exports.Text = host('Text');",
+        "exports.Pressable = host('Pressable');",
+        "exports.ScrollView = host('ScrollView');",
+        "exports.FlatList = host('FlatList');",
+        "exports.Platform = { OS: 'ios', constants: { reactNativeVersion: { major: 0, minor: 88 } } };",
+        "",
+      ].join("\n"),
+    );
+  }
+
+  execFileSync(
+    process.execPath,
+    [
+      "--input-type=module",
+      "--eval",
+      "import React from 'react'; import TestRenderer from 'react-test-renderer'; import { IbanInput, MoneyInput, NumberInput, PaymentCardInput, PhoneInput, PhoneOtpInput } from 'expo-numerator'; globalThis.IS_REACT_ACT_ENVIRONMENT = true; for (const [name, element] of [['NumberInput', React.createElement(NumberInput, { defaultValue: '12.5' })], ['MoneyInput', React.createElement(MoneyInput, { currency: 'USD', defaultValue: '1' })], ['PhoneInput', React.createElement(PhoneInput, { defaultRegion: 'TR' })], ['PhoneOtpInput', React.createElement(PhoneOtpInput, {})], ['IbanInput', React.createElement(IbanInput, {})], ['PaymentCardInput', React.createElement(PaymentCardInput, {})]]) { let renderer; TestRenderer.act(() => { renderer = TestRenderer.create(element); }); if (renderer.root.findAll((node) => node.type === 'TextInput').length === 0) throw new Error(`esm ${name} did not render a TextInput`); } let numberRenderer; TestRenderer.act(() => { numberRenderer = TestRenderer.create(React.createElement(NumberInput, { defaultValue: '12.5' })); }); if (numberRenderer.root.findByType('TextInput').props.value !== '12.5') throw new Error('esm NumberInput defaultValue failed');",
+    ],
+    { cwd: appRoot, stdio: "inherit" },
+  );
 }
 
 function linkPeer(appRoot, packageName) {
