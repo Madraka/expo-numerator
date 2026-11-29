@@ -157,6 +157,46 @@ function checkPublishWorkflow() {
     }
   }
 
+  failures.push(...checkPublishJobIsolation(workflowPath, workflow));
+
+  return failures;
+}
+
+// The job that can mint the npm OIDC token must not install the dependency
+// tree (whose lifecycle scripts would run with that permission), and write
+// access to the repository must not be granted to the whole workflow.
+function checkPublishJobIsolation(workflowPath, workflow) {
+  const failures = [];
+  const topLevel = workflow.split(/^jobs:/m)[0] ?? "";
+  const jobs = workflow
+    .split(/^jobs:/m)[1]
+    ?.split(/^  (?=[a-z][\w-]*:\s*$)/m)
+    .filter((job) => job.trim().length > 0) ?? [];
+
+  if (/id-token:\s*write|contents:\s*write/.test(topLevel)) {
+    failures.push(
+      `${workflowPath} must grant id-token/contents write per job, not workflow-wide`,
+    );
+  }
+
+  for (const job of jobs) {
+    if (!/id-token:\s*write/.test(job)) {
+      continue;
+    }
+
+    for (const forbidden of ["npm ci", "npm install --", "example:install", "contents: write"]) {
+      if (forbidden === "npm install --" ? /npm install --(?!global npm@)/.test(job) : job.includes(forbidden)) {
+        failures.push(
+          `${workflowPath} OIDC publish job must not run or grant: ${forbidden}`,
+        );
+      }
+    }
+  }
+
+  if (!jobs.some((job) => /id-token:\s*write/.test(job))) {
+    failures.push(`${workflowPath} has no job with id-token: write`);
+  }
+
   return failures;
 }
 

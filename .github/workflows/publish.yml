@@ -5,23 +5,30 @@ on:
     tags:
       - "v*.*.*"
 
+# Least privilege per job: dependency installs and the release gate run with a
+# read-only token and no OIDC permission; only the publish job (which installs
+# nothing from the lockfile) can mint the npm Trusted Publishing token, and only
+# the release job can write to the repository.
 permissions:
-  contents: write
-  id-token: write
+  contents: read
 
 concurrency:
   group: publish-${{ github.ref_name }}
   cancel-in-progress: false
 
 jobs:
-  publish:
-    name: Publish npm package and GitHub release
+  build:
+    name: Build and verify release tarball
     runs-on: ubuntu-latest
     timeout-minutes: 45
+    permissions:
+      contents: read
 
     steps:
       - name: Checkout
         uses: actions/checkout@v4
+        with:
+          persist-credentials: false
 
       - name: Setup Node
         uses: actions/setup-node@v4
@@ -31,10 +38,6 @@ jobs:
           cache-dependency-path: |
             package-lock.json
             example/package-lock.json
-          registry-url: https://registry.npmjs.org
-
-      - name: Setup npm for Trusted Publishing
-        run: npm install --global npm@^11.5.1
 
       - name: Install package dependencies
         run: npm ci
@@ -50,13 +53,78 @@ jobs:
           npm pack
           echo "TARBALL=$(ls expo-numerator-*.tgz | tail -n 1)" >> "$GITHUB_ENV"
 
+      - name: Extract release notes
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          awk -v heading="## ${version}" '
+            index($0, heading) == 1 { capture = 1; next }
+            capture && /^## / { exit }
+            capture { print }
+          ' CHANGELOG.md > RELEASE_NOTES.md
+          if [ ! -s RELEASE_NOTES.md ]; then
+            echo "CHANGELOG.md has no section for ${version}" >&2
+            exit 1
+          fi
+
+      - name: Upload release artifacts
+        uses: actions/upload-artifact@v4
+        with:
+          name: release
+          path: |
+            ${{ env.TARBALL }}
+            RELEASE_NOTES.md
+          if-no-files-found: error
+          retention-days: 7
+
+  publish:
+    name: Publish to npm (Trusted Publishing)
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    permissions:
+      contents: read
+      id-token: write
+
+    steps:
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          registry-url: https://registry.npmjs.org
+
+      - name: Setup npm for Trusted Publishing
+        run: npm install --global npm@^11.5.1
+
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release
+
       - name: Publish to npm
-        run: npm publish "$TARBALL" --access public --provenance
+        run: |
+          TARBALL="$(ls expo-numerator-*.tgz | tail -n 1)"
+          npm publish "$TARBALL" --access public --provenance
+
+  release:
+    name: Create GitHub release
+    needs: publish
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: write
+
+    steps:
+      - name: Download release artifacts
+        uses: actions/download-artifact@v4
+        with:
+          name: release
 
       - name: Create GitHub release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
         run: |
+          TARBALL="$(ls expo-numerator-*.tgz | tail -n 1)"
           gh release create "${{ github.ref_name }}" "$TARBALL" \
+            --repo "${{ github.repository }}" \
             --title "expo-numerator ${{ github.ref_name }}" \
-            --notes-file CHANGELOG.md
+            --notes-file RELEASE_NOTES.md
