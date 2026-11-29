@@ -28,6 +28,11 @@ For non-Expo npm workflows:
 npm install expo-numerator
 ```
 
+Requirements: React Native 0.79+ (Metro resolves the package `exports` used by
+the domain subpaths) and, when Expo is used, Expo SDK 53+. Expo itself is an
+optional peer: without it the package uses its JavaScript locale and separator
+paths. CI tests the current Expo SDK (58).
+
 ## Quick Start
 
 Use `createNumerator` when an app wants one locale-bound facade:

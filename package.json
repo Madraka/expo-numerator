@@ -104,6 +104,46 @@
     "./plugin/withExpoNumerator.js": "./plugin/withExpoNumerator.js",
     "./package.json": "./package.json"
   },
+  "typesVersions": {
+    "*": {
+      "core": [
+        "./build/core/index.d.ts"
+      ],
+      "money": [
+        "./build/money/index.d.ts"
+      ],
+      "rounding": [
+        "./build/rounding/index.d.ts"
+      ],
+      "locale": [
+        "./build/locale/index.d.ts"
+      ],
+      "format": [
+        "./build/format/index.d.ts"
+      ],
+      "parse": [
+        "./build/parse/index.d.ts"
+      ],
+      "unit": [
+        "./build/unit/index.d.ts"
+      ],
+      "phone": [
+        "./build/phone/index.d.ts"
+      ],
+      "input": [
+        "./build/input/index.d.ts"
+      ],
+      "payment-card": [
+        "./build/payment-card/index.d.ts"
+      ],
+      "iban": [
+        "./build/iban/index.d.ts"
+      ],
+      "expo": [
+        "./build/expo/index.d.ts"
+      ]
+    }
+  },
   "files": [
     "AGENTS.md",
     "CLAUDE.md",
@@ -216,10 +256,10 @@
     "typescript": "^6.0.3"
   },
   "peerDependencies": {
-    "expo": "*",
+    "expo": ">=53.0.0",
     "expo-localization": "*",
     "react": ">=18",
-    "react-native": ">=0.72"
+    "react-native": ">=0.79.0"
   },
   "peerDependenciesMeta": {
     "expo": {

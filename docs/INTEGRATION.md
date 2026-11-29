@@ -11,6 +11,14 @@ npx expo install expo-numerator
 Expo CLI uses the package manager for the project and validates compatible
 dependency versions for Expo/React Native projects.
 
+Peer requirements are React Native 0.79+ and, when Expo is present, Expo SDK
+53+: subpath imports such as `expo-numerator/phone` rely on Metro's package
+`exports` support (on by default since React Native 0.79), and the Android
+module uses the Expo Modules Gradle plugin. `expo` and `expo-localization` stay
+optional; without them the native locale/separator lookups fall back to
+JavaScript. TypeScript projects on `moduleResolution: "node10"` resolve the
+subpath types through `typesVersions`.
+
 ## Expo Provider
 
 ```tsx
