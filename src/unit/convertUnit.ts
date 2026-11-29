@@ -61,7 +61,7 @@ export function convertUnit(
     targetMeta.conversionOffsetToBase ?? "0",
     {
       roundingMode: resolveRoundingMode(options.roundingMode),
-      scale: options.scale ?? 6,
+      scale: options.scale,
     },
   );
 
@@ -98,7 +98,10 @@ function convertDecimalByFormula(
   sourceOffset: string,
   targetFactor: string,
   targetOffset: string,
-  options: Required<UnitConversionOptions>,
+  options: {
+    readonly roundingMode: RoundingMode;
+    readonly scale: number | undefined;
+  },
 ): string {
   const sourceValue = parseRational(value);
 
@@ -111,24 +114,69 @@ function convertDecimalByFormula(
     parseRational(targetFactor),
   );
   const sign = getRationalSign(targetValue);
+  // Without an explicit scale, a terminating result is returned exactly
+  // (1 nm -> 0.000000001 m, 1 km -> 1000 m); a repeating one is rounded to
+  // DEFAULT_CONVERSION_SCALE digits without padding.
+  const exactScale =
+    options.scale === undefined
+      ? getTerminatingScale(targetValue.denominator)
+      : null;
+  const scale = options.scale ?? exactScale ?? DEFAULT_CONVERSION_SCALE;
 
   const rounded = divideToScaledInteger(
     absBigInt(targetValue.numerator),
     targetValue.denominator,
     sign,
-    options.scale,
+    scale,
     options.roundingMode,
   );
 
   if (sign === 0) {
     return normalizeComputedDecimal(
-      options.scale === 0 ? "0" : `0.${"0".repeat(options.scale)}`,
+      scale === 0 || options.scale === undefined
+        ? "0"
+        : `0.${"0".repeat(scale)}`,
     ).value;
   }
 
-  return normalizeComputedDecimal(
-    formatScaledInteger(rounded, options.scale, sign),
+  const formatted = normalizeComputedDecimal(
+    formatScaledInteger(rounded, scale, sign),
   ).value;
+
+  return options.scale === undefined
+    ? stripTrailingZeros(formatted)
+    : formatted;
+}
+
+const DEFAULT_CONVERSION_SCALE = 6;
+const MAX_EXACT_CONVERSION_SCALE = 100;
+
+/**
+ * Number of fraction digits a reduced fraction needs when its denominator
+ * only has the prime factors 2 and 5; `null` for repeating decimals.
+ */
+function getTerminatingScale(denominator: bigint): number | null {
+  let rest = denominator;
+  let twos = 0;
+  let fives = 0;
+
+  while (rest % 2n === 0n) {
+    rest /= 2n;
+    twos += 1;
+  }
+
+  while (rest % 5n === 0n) {
+    rest /= 5n;
+    fives += 1;
+  }
+
+  const scale = Math.max(twos, fives);
+
+  return rest === 1n && scale <= MAX_EXACT_CONVERSION_SCALE ? scale : null;
+}
+
+function stripTrailingZeros(value: string): string {
+  return value.includes(".") ? value.replace(/\.?0+$/, "") : value;
 }
 
 function divideToScaledInteger(

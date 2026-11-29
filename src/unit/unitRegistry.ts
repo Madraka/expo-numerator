@@ -307,7 +307,8 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "km/h",
     "kilometer per hour",
     "kilometers per hour",
-    "0.27777777777777777778",
+    // Exact rationals keep ties exact: 1000 m / 3600 s.
+    "5/18",
     ["kph"],
   ),
   unitRegistration(
@@ -324,7 +325,8 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "kt",
     "knot",
     "knots",
-    "0.51444444444444444444",
+    // 1852 m / 3600 s.
+    "463/900",
   ),
   unitRegistration("bit", "data", "bit", "bit", "bits", "0.125"),
   unitRegistration("byte", "data", "B", "byte", "bytes", "1"),
@@ -518,7 +520,9 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "°",
     "degree",
     "degrees",
-    "0.017453292519943295",
+    // Angles share one 50-digit π so degree/turn/gradian convert exactly
+    // between each other; only radian conversions depend on π's precision.
+    "3.14159265358979323846264338327950288419716939937510/180",
     ["deg"],
   ),
   unitRegistration(
@@ -527,7 +531,7 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "turn",
     "turn",
     "turns",
-    "6.283185307179586",
+    "6.28318530717958647692528676655900576839433879875020",
   ),
   unitRegistration(
     "gradian",
@@ -535,7 +539,7 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "gon",
     "gradian",
     "gradians",
-    "0.015707963267948967",
+    "3.14159265358979323846264338327950288419716939937510/200",
     ["grad"],
   ),
   unitRegistration(
@@ -658,7 +662,8 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
     "lb/ft³",
     "pound per cubic foot",
     "pounds per cubic foot",
-    "16.01846337396014",
+    // 0.45359237 kg / 0.028316846592 m³ (exact definitions).
+    "0.45359237/0.028316846592",
     ["lb/ft3", "pcf"],
   ),
 ]);

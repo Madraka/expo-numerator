@@ -453,6 +453,29 @@ describe("unit registry and measurement domain", () => {
     ).toBe("1 kilometer");
   });
 
+  it("converts exactly without an explicit scale and keeps rational factors exact", () => {
+    const convert = (value: string, from: string, to: string, options = {}) =>
+      convertUnit(unit(value, from), to, options).value;
+
+    expect(convert("1", "nanometer", "meter")).toBe("0.000000001");
+    expect(convert("1", "milligram", "tonne")).toBe("0.000000001");
+    expect(convert("1", "kilometer", "meter")).toBe("1000");
+    expect(convert("100", "fahrenheit", "celsius")).toBe("37.777778");
+    expect(
+      convert("1.8", "kilometer-per-hour", "meter-per-second", {
+        roundingMode: "halfEven",
+        scale: 0,
+      }),
+    ).toBe("0");
+    expect(
+      convert("180", "degree", "turn", { roundingMode: "halfEven", scale: 0 }),
+    ).toBe("0");
+    expect(
+      convert("36", "kilometer-per-hour", "meter-per-second", { scale: 25 }),
+    ).toBe(`10.${"0".repeat(25)}`);
+    expect(formatUnitBestFit(unit("999.6", "meter"))).toBe("999.6 m");
+  });
+
   it("matches short unit symbols case-sensitively", () => {
     expect(parseUnit("5 MHz").unit).toBe("megahertz");
     expect(() => parseUnit("5 mHz")).toThrow("INVALID_UNIT");
