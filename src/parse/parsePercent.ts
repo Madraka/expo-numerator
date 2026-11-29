@@ -26,6 +26,26 @@ function stripPercentAffixes(text: string, symbols: LocaleSymbols): string {
   const pattern = symbols.percentPattern;
   let stripped = text.trim();
   let consumedAffix = false;
+  let sign = "";
+
+  // A sign may precede a percent prefix ("-%25,6" in tr-TR).
+  for (const candidate of [
+    symbols.minusSign,
+    "-",
+    "\u2212",
+    symbols.plusSign,
+    "+",
+  ]) {
+    if (
+      pattern.prefix.length > 0 &&
+      candidate.length > 0 &&
+      stripped.startsWith(`${candidate}${pattern.prefix}`)
+    ) {
+      sign = candidate === symbols.plusSign || candidate === "+" ? "" : "-";
+      stripped = stripped.slice(candidate.length);
+      break;
+    }
+  }
 
   if (pattern.prefix.length > 0 && stripped.startsWith(pattern.prefix)) {
     stripped = stripped.slice(pattern.prefix.length);
@@ -54,5 +74,5 @@ function stripPercentAffixes(text: string, symbols: LocaleSymbols): string {
     });
   }
 
-  return stripped;
+  return `${sign}${stripped}`;
 }

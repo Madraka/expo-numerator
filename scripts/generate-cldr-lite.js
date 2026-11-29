@@ -63,7 +63,7 @@ function renderGeneratedLocaleSymbols(locales) {
 }
 
 function renderLocaleEntry(locale, symbols) {
-  return `  ${JSON.stringify(locale)}: Object.freeze({\n    locale: ${JSON.stringify(locale)},\n    decimal: ${JSON.stringify(symbols.decimal)},\n    group: ${JSON.stringify(symbols.group)},\n    plusSign: ${JSON.stringify(symbols.plusSign)},\n    minusSign: ${JSON.stringify(symbols.minusSign)},\n    percentSign: ${JSON.stringify(symbols.percentSign)},\n    percentPattern: Object.freeze(${renderObject(symbols.percentPattern)}),\n    currencyPattern: Object.freeze(${renderObject(symbols.currencyPattern)}),\n    grouping: Object.freeze(${renderObject(symbols.grouping)}),\n    compactPatterns: Object.freeze(${renderCompactPatternSet(symbols.compactPatterns)}),\n${symbols.numberingSystem === "latn" ? "" : `    numberingSystem: ${JSON.stringify(symbols.numberingSystem)},\n`}  })`;
+  return `  ${JSON.stringify(locale)}: Object.freeze({\n    locale: ${JSON.stringify(locale)},\n    decimal: ${JSON.stringify(symbols.decimal)},\n    group: ${JSON.stringify(symbols.group)},\n    plusSign: ${JSON.stringify(symbols.plusSign)},\n    minusSign: ${JSON.stringify(symbols.minusSign)},\n    percentSign: ${JSON.stringify(symbols.percentSign)},\n    percentPattern: Object.freeze(${renderObject(symbols.percentPattern)}),\n    currencyPattern: Object.freeze(${renderObject(symbols.currencyPattern)}),\n    grouping: Object.freeze(${renderObject(symbols.grouping)}),\n    compactPatterns: Object.freeze(${renderCompactPatternSet(symbols.compactPatterns)}),\n${symbols.numberingSystem === "latn" ? "" : `    numberingSystem: ${JSON.stringify(symbols.numberingSystem)},\n`}${symbols.minimumGroupingDigits === 1 ? "" : `    minimumGroupingDigits: ${symbols.minimumGroupingDigits},\n`}  })`;
 }
 
 function renderObject(value) {
@@ -135,7 +135,15 @@ function getLocaleSymbols(locale) {
     compactPatterns: inferCompactPatterns(locale),
     numberingSystem: new Intl.NumberFormat(locale).resolvedOptions()
       .numberingSystem,
+    minimumGroupingDigits: inferMinimumGroupingDigits(locale, grouping),
   };
+}
+
+function inferMinimumGroupingDigits(locale, grouping) {
+  const sample = Number(`1${"0".repeat(grouping.primary)}`);
+  const parts = new Intl.NumberFormat(locale).formatToParts(sample);
+
+  return parts.some((part) => part.type === "group") ? 1 : 2;
 }
 
 // Native digits (Arabic-Indic, Extended Arabic-Indic, Devanagari) mapped to

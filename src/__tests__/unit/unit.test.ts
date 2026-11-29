@@ -476,6 +476,13 @@ describe("unit registry and measurement domain", () => {
     expect(formatUnitBestFit(unit("999.6", "meter"))).toBe("999.6 m");
   });
 
+  it("reads the region and -u-ms- keyword from locale extensions", () => {
+    expect(getUnitSystemForLocale("en-US-u-nu-latn")).toBe("us");
+    expect(getUnitSystemForLocale("en-GB-u-ca-gregory")).toBe("uk");
+    expect(getUnitSystemForLocale("de-DE-u-ms-ussystem")).toBe("us");
+    expect(getUnitSystemForLocale("en-US-u-ms-metric")).toBe("metric");
+  });
+
   it("matches short unit symbols case-sensitively", () => {
     expect(parseUnit("5 MHz").unit).toBe("megahertz");
     expect(() => parseUnit("5 mHz")).toThrow("INVALID_UNIT");

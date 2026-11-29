@@ -29,7 +29,11 @@ export function formatDecimalString(
   const visibleFraction = shouldStripFraction(fraction, options)
     ? ""
     : fraction;
-  const integer = shouldUseGrouping(rawInteger, options.useGrouping)
+  const integer = shouldUseGrouping(
+    rawInteger,
+    options.useGrouping,
+    symbols.grouping.primary + (symbols.minimumGroupingDigits ?? 1),
+  )
     ? applyGrouping(rawInteger, symbols.grouping)
     : rawInteger;
   const formattedMagnitude =
@@ -87,6 +91,7 @@ function assertFractionDigits(value: number): void {
 function shouldUseGrouping(
   integer: string,
   useGrouping: BaseFormatOptions["useGrouping"],
+  autoMinimumLength: number,
 ): boolean {
   if (useGrouping === false) {
     return false;
@@ -94,6 +99,12 @@ function shouldUseGrouping(
 
   if (useGrouping === "min2") {
     return integer.length > 4;
+  }
+
+  // "auto" (the default) follows the locale's minimum grouping digits;
+  // true and "always" always group.
+  if (useGrouping === undefined || useGrouping === "auto") {
+    return integer.length >= autoMinimumLength;
   }
 
   return true;

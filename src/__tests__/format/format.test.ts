@@ -9,6 +9,7 @@ import {
   NumeratorError,
   percent,
   unit,
+  parsePercent,
 } from "../../index";
 
 describe("formatNumber", () => {
@@ -180,6 +181,19 @@ describe("formatNumber", () => {
         notation: "compact",
       }),
     ).toBe("1.25Cr");
+  });
+
+  it("applies the locale's minimum grouping digits for automatic grouping", () => {
+    for (const locale of ["es-ES", "it-IT", "de-DE", "en-US"]) {
+      expect(formatNumber("1234", { locale })).toBe(
+        new Intl.NumberFormat(locale).format(1234),
+      );
+    }
+
+    expect(formatNumber("12345", { locale: "es-ES" })).toBe("12.345");
+    expect(
+      formatNumber("1234", { locale: "es-ES", useGrouping: "always" }),
+    ).toBe("1.234");
   });
 
   it("rejects minimumFractionDigits above maximumFractionDigits", () => {
@@ -362,6 +376,18 @@ describe("formatMoney", () => {
 });
 
 describe("formatPercent", () => {
+  it("puts the sign outside the percent affix and parses it back", () => {
+    const text = formatPercent(percent("-0.256"), { locale: "tr-TR" });
+
+    expect(text).toBe(
+      new Intl.NumberFormat("tr-TR", {
+        maximumFractionDigits: 1,
+        style: "percent",
+      }).format(-0.256),
+    );
+    expect(parsePercent(text, { locale: "tr-TR" }).value).toBe("-0.256");
+  });
+
   it("formats percent values as value multiplied by 100", () => {
     expect(
       formatPercent(percent("0.125"), {
