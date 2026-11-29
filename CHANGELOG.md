@@ -4,11 +4,80 @@
 
 ### 🛠 Breaking changes
 
+These are correctness fixes from the v0.2.0 milestone that change observable
+output or peer requirements:
+
+- Peer floors are now `react-native >=0.79` and `expo >=53`, the versions the
+  documented subpath imports and the Android module actually need ([#41](https://github.com/Madraka/expo-numerator/issues/41)).
+- ar-EG and fa-IR format with native digits by default, like
+  `Intl.NumberFormat`; pass `numberingSystem: "latn"` for Latin digits ([#31](https://github.com/Madraka/expo-numerator/issues/31)).
+- Automatic grouping follows CLDR minimum grouping digits: es-ES, it-IT and
+  pt-PT format `1234` as `1234` ([#39](https://github.com/Madraka/expo-numerator/issues/39)).
+- `convertUnit` without a `scale` returns exact terminating results without
+  padding (`"1000"`, not `"1000.000000"`) ([#33](https://github.com/Madraka/expo-numerator/issues/33)).
+- Unit symbols of up to three characters match case-sensitively, and the
+  lowercase byte aliases `kb`/`mb`/`gb`/`tb` are removed ([#32](https://github.com/Madraka/expo-numerator/issues/32)).
+- Zero keeps its scale (`roundDecimal("0.001", { scale: 2 })` is `"0.00"`),
+  and an empty unit code throws `INVALID_UNIT` ([#20](https://github.com/Madraka/expo-numerator/issues/20)), ([#23](https://github.com/Madraka/expo-numerator/issues/23)).
+- Misspelled rounding modes, `minimumFractionDigits > maximumFractionDigits`,
+  and redefining built-in currencies/units without `{ override: true }` now
+  throw ([#21](https://github.com/Madraka/expo-numerator/issues/21)), ([#29](https://github.com/Madraka/expo-numerator/issues/29)), ([#25](https://github.com/Madraka/expo-numerator/issues/25)).
+- Phone parsing follows libphonenumber for dialing prefixes, trunk prefixes,
+  extensions and letters; one or two stray letters are rejected ([#34](https://github.com/Madraka/expo-numerator/issues/34)).
+
 ### 🎉 New features
+
+- `numberingSystem` format option (`latn`, `arab`, `arabext`, `deva`, `beng`,
+  `thai`, `fullwide`) ([#31](https://github.com/Madraka/expo-numerator/issues/31)).
+- `bigint` is accepted as a `DecimalInput` ([#23](https://github.com/Madraka/expo-numerator/issues/23)).
+- ISO 4217 fund and index codes `BOV`, `CHE`, `CHW`, `CLF`, `COU`, `MXV`, `USN`
+  and `UYI` ([#24](https://github.com/Madraka/expo-numerator/issues/24)).
+- `PhoneValue.extension`, rendered by `formatPhone` (` ext. 78`, `;ext=78`)
+  ([#34](https://github.com/Madraka/expo-numerator/issues/34)).
+- `registerCurrency`/`registerUnit` accept `{ override: true }` ([#25](https://github.com/Madraka/expo-numerator/issues/25)).
 
 ### 🐛 Bug fixes
 
+- Computed decimal results are no longer limited to 128 characters, and
+  `maxInputLength` must be a positive integer ([#19](https://github.com/Madraka/expo-numerator/issues/19)).
+- Deserialized `DecimalValue` objects are re-validated, and wrong input types
+  throw typed errors instead of `TypeError` ([#22](https://github.com/Madraka/expo-numerator/issues/22)), ([#23](https://github.com/Madraka/expo-numerator/issues/23)).
+- `NumeratorProvider` no longer rebuilds on every render with inline options,
+  and inputs without a `locale` prop use the provider locale ([#36](https://github.com/Madraka/expo-numerator/issues/36)).
+- Compact notation rounds and rolls over below the first threshold
+  (`999.96` → `1K`) ([#26](https://github.com/Madraka/expo-numerator/issues/26)).
+- Long unit labels choose the plural from the displayed number ([#27](https://github.com/Madraka/expo-numerator/issues/27)).
+- `formatMoney` applies `signDisplay` to the rounded amount and follows the
+  locale currency pattern for code/name displays ([#28](https://github.com/Madraka/expo-numerator/issues/28)).
+- Strict parsing accepts space-like group separators, Unicode minus signs and
+  bidi marks; loose parsing accepts Arabic separators ([#30](https://github.com/Madraka/expo-numerator/issues/30)).
+- ar-EG/fa-IR compact patterns are generated ([#31](https://github.com/Madraka/expo-numerator/issues/31)).
+- Exact rational conversion factors for km/h, knot, angles and lb/ft³
+  ([#33](https://github.com/Madraka/expo-numerator/issues/33)).
+- tr-TR negative percents put the sign outside the affix and parse back;
+  `-u-` locale extensions and `-u-ms-` are handled for unit systems ([#39](https://github.com/Madraka/expo-numerator/issues/39)).
+- `PhoneOtpInput` keeps digits only, accepts pasted separators and fires
+  callbacks once ([#35](https://github.com/Madraka/expo-numerator/issues/35)).
+- Number inputs accept Arabic and full-width separators, respect
+  `maxInputLength` without dropping digits, fire `onValueChange` only on
+  changes, and no longer group leading zeros ([#37](https://github.com/Madraka/expo-numerator/issues/37)).
+- IBANs accept the printed `IBAN ` label, card numbers accept full-width
+  digits, expiry stays incomplete while a four-digit year is typed, and
+  grouped card masks keep the last digits together ([#38](https://github.com/Madraka/expo-numerator/issues/38)).
+- Phone parsing and formatting now match libphonenumber exactly across all
+  example numbers (region, type, validity, formats, national re-parse)
+  ([#34](https://github.com/Madraka/expo-numerator/issues/34)).
+- `PhoneInput` no longer forwards `metadataProfile` to the native input
+  ([#40](https://github.com/Madraka/expo-numerator/issues/40)).
+
 ### 💡 Others
+
+- Phone metadata is pinned to libphonenumber v9.0.42 (the release in the
+  google-libphonenumber 3.2.48 oracle) and trimmed to 328 KB.
+- Entry-graph gzip budgets guard each subpath's bundle cost ([#40](https://github.com/Madraka/expo-numerator/issues/40)).
+- `typesVersions` resolves subpath types under `moduleResolution: node10`
+  ([#41](https://github.com/Madraka/expo-numerator/issues/41)).
+- Native E2E retries npm registry fetches on hosted runners.
 
 ## 0.1.7 - 2026-11-29
 
