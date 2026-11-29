@@ -4,10 +4,10 @@ import { normalizeDecimal } from "../decimal/normalizeDecimal";
 import { NumeratorError } from "../errors/NumeratorError";
 
 export function unit(value: DecimalInput, unitName: string): UnitValue {
-  const trimmedUnit = unitName.trim();
+  const trimmedUnit = typeof unitName === "string" ? unitName.trim() : "";
 
   if (trimmedUnit.length === 0) {
-    throw new NumeratorError("VALUE_OUT_OF_RANGE", { unit: unitName });
+    throw new NumeratorError("INVALID_UNIT", { unit: unitName });
   }
 
   const unitCode = normalizeUnitCode(trimmedUnit);

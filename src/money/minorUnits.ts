@@ -8,7 +8,10 @@ import {
 import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { DecimalInput, MoneyValue } from "../core/value/types";
-import type { RoundingMode } from "../rounding/roundingModes";
+import {
+  resolveRoundingMode,
+  type RoundingMode,
+} from "../rounding/roundingModes";
 
 export type MinorUnitScalePolicy = "strict" | "round";
 
@@ -23,6 +26,7 @@ export function toMinorUnits(
   options: ToMinorUnitsOptions = {},
 ): bigint {
   const meta = getCurrencyMeta(currency);
+  resolveRoundingMode(options.roundingMode);
   const normalized = normalizeDecimal(amount);
   const scaled = multiplyDecimal(normalized, `1${"0".repeat(meta.minorUnit)}`);
 
@@ -33,7 +37,7 @@ export function toMinorUnits(
   if (options.scalePolicy === "round") {
     return BigInt(
       divideDecimal(scaled, "1", {
-        roundingMode: options.roundingMode ?? "halfExpand",
+        roundingMode: options.roundingMode,
         scale: 0,
       }).value,
     );

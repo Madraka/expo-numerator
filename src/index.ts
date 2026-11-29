@@ -55,6 +55,7 @@ export {
   isCurrencyCode,
   registerCurrency,
 } from "./money/currencyRegistry";
+export type { RegisterCurrencyOptions } from "./money/currencyRegistry";
 export type {
   CurrencyCode,
   CurrencyMeta,
@@ -171,6 +172,7 @@ export {
   normalizeUnitCode,
   registerUnit,
 } from "./unit/unitRegistry";
+export type { RegisterUnitOptions } from "./unit/unitRegistry";
 export type {
   UnitDimension,
   UnitDisplay,

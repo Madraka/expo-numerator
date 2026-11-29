@@ -122,8 +122,11 @@ function normalizeInteger(
     return BigInt(value);
   }
 
-  if (!/^-?\d+$/.test(value.trim())) {
-    throw new NumeratorError("INVALID_DECIMAL", { label, value });
+  if (typeof value !== "string" || !/^-?\d+$/.test(value.trim())) {
+    throw new NumeratorError("INVALID_DECIMAL", {
+      label,
+      value: typeof value === "string" ? value : typeof value,
+    });
   }
 
   return BigInt(value.trim());

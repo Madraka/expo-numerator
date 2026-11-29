@@ -1,10 +1,16 @@
 import { getUnitMeta } from "./unitRegistry";
 import { getUnitValueMeta } from "./unitValueIntegrity";
-import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
+import {
+  normalizeComputedDecimal,
+  normalizeDecimal,
+} from "../core/decimal/normalizeDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { UnitValue } from "../core/value/types";
 import { unit } from "../core/value/unit";
-import type { RoundingMode } from "../rounding/roundingModes";
+import {
+  resolveRoundingMode,
+  type RoundingMode,
+} from "../rounding/roundingModes";
 
 export type UnitConversionOptions = {
   scale?: number;
@@ -54,7 +60,7 @@ export function convertUnit(
     targetMeta.conversionFactorToBase,
     targetMeta.conversionOffsetToBase ?? "0",
     {
-      roundingMode: options.roundingMode ?? "halfExpand",
+      roundingMode: resolveRoundingMode(options.roundingMode),
       scale: options.scale ?? 6,
     },
   );
@@ -115,13 +121,14 @@ function convertDecimalByFormula(
   );
 
   if (sign === 0) {
-    return normalizeDecimal(
+    return normalizeComputedDecimal(
       options.scale === 0 ? "0" : `0.${"0".repeat(options.scale)}`,
     ).value;
   }
 
-  return normalizeDecimal(formatScaledInteger(rounded, options.scale, sign))
-    .value;
+  return normalizeComputedDecimal(
+    formatScaledInteger(rounded, options.scale, sign),
+  ).value;
 }
 
 function divideToScaledInteger(

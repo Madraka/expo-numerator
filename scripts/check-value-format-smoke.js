@@ -41,7 +41,13 @@ function main() {
 
 function checkValueInvariants(numerator) {
   const expectations = [
-    ["negative zero", () => numerator.decimal("-0.000").value === "0"],
+    [
+      "negative zero",
+      () =>
+        numerator.decimal("-0.000").value === "0.000" &&
+        numerator.decimal("-0.000").sign === 0 &&
+        numerator.decimal("-0").value === "0",
+    ],
     [
       "large decimal",
       () =>

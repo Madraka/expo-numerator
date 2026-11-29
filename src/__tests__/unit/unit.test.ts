@@ -14,6 +14,7 @@ import {
   getRegisteredUnitCodes,
   getRegisteredUnits,
   getUnitMeta,
+  registerUnit,
   getUnitSystemForLocale,
   getUnitsByDimension,
   isUnitCode,
@@ -189,10 +190,10 @@ describe("unit registry and measurement domain", () => {
     ).toBe("32.00");
     expect(
       convertUnit(unit("32", "fahrenheit"), "celsius", { scale: 2 }).value,
-    ).toBe("0");
+    ).toBe("0.00");
     expect(
       convertUnit(unit("273.15", "kelvin"), "celsius", { scale: 2 }).value,
-    ).toBe("0");
+    ).toBe("0.00");
   });
 
   it("rejects incompatible conversion requests", () => {
@@ -430,6 +431,37 @@ describe("unit registry and measurement domain", () => {
     expect(
       convertUnitToBestFit(unit("999.996", "kilometer"), { scale: 2 }),
     ).toMatchObject({ unit: "kilometer", value: "1000.00" });
+  });
+
+  it("protects built-in units and aliases from silent overwrite", () => {
+    const labels = {
+      short: "mb",
+      narrow: "mb",
+      long: { one: "mb", other: "mb" },
+    };
+
+    expect(() =>
+      registerUnit({ code: "meter", dimension: "mass", labels }),
+    ).toThrow("INVALID_UNIT");
+    expect(() =>
+      registerUnit({ code: "custom-byte", dimension: "data", labels }),
+    ).toThrow("INVALID_UNIT");
+    expect(getUnitMeta("meter").dimension).toBe("length");
+
+    const custom = {
+      code: "test-smoot",
+      dimension: "length",
+      conversionFactorToBase: "1.7018",
+      labels: {
+        short: "smt",
+        narrow: "smt",
+        long: { one: "test smoot", other: "test smoots" },
+      },
+    };
+
+    // Re-registering a custom unit (for example after Fast Refresh) is allowed.
+    expect(registerUnit(custom).code).toBe("test-smoot");
+    expect(registerUnit(custom).code).toBe("test-smoot");
   });
 
   it("returns typed safe failures for unknown units", () => {

@@ -8,6 +8,7 @@ import {
   resetTextInputs,
 } from "./nativeComponentHarness";
 import type { NumericValue } from "../../core/value/types";
+import { NumeratorProvider, useNumerator } from "../../expo";
 import { MoneyInput, NumberInput } from "../../input";
 
 jest.mock(
@@ -171,5 +172,57 @@ describe("NumberInput components", () => {
     expect(last?.kind === "money" ? last.amount : null).toMatch(
       /^1234(\.0*)?$/,
     );
+  });
+});
+
+describe("NumeratorProvider with input components", () => {
+  beforeEach(() => {
+    resetTextInputs();
+  });
+
+  it("keeps one numerator across re-renders with inline options", () => {
+    const seen = new Set<unknown>();
+
+    function Probe() {
+      seen.add(useNumerator());
+      return null;
+    }
+
+    function Host(props: { readonly tick: number }) {
+      return React.createElement(
+        NumeratorProvider,
+        { options: { locale: "tr-TR" }, key: "provider" },
+        React.createElement(Probe, { key: props.tick }),
+      );
+    }
+
+    const renderer = render(React.createElement(Host, { tick: 0 }));
+
+    for (let tick = 1; tick <= 5; tick += 1) {
+      interact(() => {
+        renderer.update(React.createElement(Host, { tick }));
+      });
+    }
+
+    expect(seen.size).toBe(1);
+  });
+
+  it("formats inputs with the provider locale when no locale prop is set", () => {
+    render(
+      React.createElement(
+        NumeratorProvider,
+        { options: { locale: "tr-TR" } },
+        React.createElement(MoneyInput, {
+          currency: "TRY",
+          textInputComponent: FakeTextInput,
+        }),
+      ),
+    );
+
+    fire("onFocus");
+    typeNative("1234,5");
+    fire("onBlur");
+
+    expect(latestInput().props.value).toBe("1.234,50");
   });
 });

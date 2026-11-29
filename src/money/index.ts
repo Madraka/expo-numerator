@@ -7,6 +7,7 @@ export {
   isCurrencyCode,
   registerCurrency,
 } from "./currencyRegistry";
+export type { RegisterCurrencyOptions } from "./currencyRegistry";
 export type {
   CurrencyCode,
   CurrencyMeta,

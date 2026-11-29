@@ -25,6 +25,7 @@ const INITIAL_CURRENCIES: CurrencyRegistration[] = [
   currency("BMD", 2, "060", "Bermudian Dollar"),
   currency("BND", 2, "096", "Brunei Dollar"),
   currency("BOB", 2, "068", "Boliviano"),
+  currency("BOV", 2, "984", "Mvdol"),
   currency("BRL", 2, "986", "Brazilian Real", "R$"),
   currency("BSD", 2, "044", "Bahamian Dollar"),
   currency("BTN", 2, "064", "Ngultrum"),
@@ -33,10 +34,14 @@ const INITIAL_CURRENCIES: CurrencyRegistration[] = [
   currency("BZD", 2, "084", "Belize Dollar"),
   currency("CAD", 2, "124", "Canadian Dollar", "CA$"),
   currency("CDF", 2, "976", "Congolese Franc"),
+  currency("CHE", 2, "947", "WIR Euro"),
   currency("CHF", 2, "756", "Swiss Franc", "CHF"),
+  currency("CHW", 2, "948", "WIR Franc"),
+  currency("CLF", 4, "990", "Unidad de Fomento"),
   currency("CLP", 0, "152", "Chilean Peso", "CLP$"),
   currency("CNY", 2, "156", "Yuan Renminbi", "CN¥"),
   currency("COP", 2, "170", "Colombian Peso", "COL$"),
+  currency("COU", 2, "970", "Unidad de Valor Real"),
   currency("CRC", 2, "188", "Costa Rican Colon", "₡"),
   currency("CUP", 2, "192", "Cuban Peso"),
   currency("CVE", 2, "132", "Cabo Verde Escudo"),
@@ -99,6 +104,7 @@ const INITIAL_CURRENCIES: CurrencyRegistration[] = [
   currency("MVR", 2, "462", "Rufiyaa"),
   currency("MWK", 2, "454", "Malawi Kwacha"),
   currency("MXN", 2, "484", "Mexican Peso", "MX$"),
+  currency("MXV", 2, "979", "Mexican Unidad de Inversion (UDI)"),
   currency("MYR", 2, "458", "Malaysian Ringgit", "RM"),
   currency("MZN", 2, "943", "Mozambique Metical"),
   currency("NAD", 2, "516", "Namibia Dollar"),
@@ -147,6 +153,8 @@ const INITIAL_CURRENCIES: CurrencyRegistration[] = [
   currency("UAH", 2, "980", "Hryvnia", "₴"),
   currency("UGX", 0, "800", "Uganda Shilling"),
   currency("USD", 2, "840", "US Dollar", "$"),
+  currency("USN", 2, "997", "US Dollar (Next day)"),
+  currency("UYI", 0, "940", "Uruguay Peso en Unidades Indexadas (UI)"),
   currency("UYU", 2, "858", "Peso Uruguayo", "$U"),
   currency("UYW", 4, "927", "Unidad Previsional"),
   currency("UZS", 2, "860", "Uzbekistan Sum"),
@@ -171,6 +179,18 @@ for (const currency of INITIAL_CURRENCIES) {
   currencyRegistry.set(currency.code, freezeCurrencyMeta(currency));
 }
 
+const BUILT_IN_CURRENCY_CODES: ReadonlySet<string> = new Set(
+  INITIAL_CURRENCIES.map((currency) => currency.code),
+);
+
+export type RegisterCurrencyOptions = {
+  /**
+   * Allow replacing a built-in ISO 4217 currency. The registry is global, so
+   * this affects every consumer of the module in the app.
+   */
+  readonly override?: boolean;
+};
+
 export function getCurrencyMeta(code: string): CurrencyMeta {
   const normalizedCode = normalizeCurrencyCode(code);
   const meta = currencyRegistry.get(normalizedCode);
@@ -190,8 +210,22 @@ export function getRegisteredCurrencyCodes(): CurrencyCode[] {
   return [...currencyRegistry.keys()] as CurrencyCode[];
 }
 
-export function registerCurrency(currency: CurrencyRegistration): CurrencyMeta {
+export function registerCurrency(
+  currency: CurrencyRegistration,
+  options: RegisterCurrencyOptions = {},
+): CurrencyMeta {
   const normalizedCode = normalizeCurrencyCode(currency.code);
+
+  if (
+    BUILT_IN_CURRENCY_CODES.has(normalizedCode) &&
+    options.override !== true
+  ) {
+    throw new NumeratorError("INVALID_CURRENCY", {
+      currency: normalizedCode,
+      reason:
+        "Built-in ISO 4217 currencies cannot be redefined without { override: true }.",
+    });
+  }
 
   if (
     !Number.isInteger(currency.minorUnit) ||
@@ -213,11 +247,20 @@ export function registerCurrency(currency: CurrencyRegistration): CurrencyMeta {
   return meta;
 }
 
-export function isCurrencyCode(code: string): code is CurrencyCode {
-  return currencyRegistry.has(code.trim().toUpperCase());
+export function isCurrencyCode(code: unknown): code is CurrencyCode {
+  return (
+    typeof code === "string" && currencyRegistry.has(code.trim().toUpperCase())
+  );
 }
 
-function normalizeCurrencyCode(code: string): CurrencyCode {
+function normalizeCurrencyCode(code: unknown): CurrencyCode {
+  if (typeof code !== "string") {
+    throw new NumeratorError("INVALID_CURRENCY", {
+      currency: code,
+      reason: "Currency codes must be strings.",
+    });
+  }
+
   const normalized = code.trim().toUpperCase();
 
   if (!/^[A-Z]{3,5}$/.test(normalized)) {

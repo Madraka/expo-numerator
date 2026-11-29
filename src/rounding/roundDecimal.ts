@@ -1,6 +1,6 @@
-import { DEFAULT_ROUNDING_MODE, type RoundingMode } from "./roundingModes";
+import { resolveRoundingMode, type RoundingMode } from "./roundingModes";
 import { getDecimalParts } from "../core/decimal/decimalParts";
-import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
+import { normalizeComputedDecimal } from "../core/decimal/normalizeDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { DecimalInput, DecimalValue } from "../core/value/types";
 
@@ -15,6 +15,7 @@ export function roundDecimal(
   options: RoundDecimalOptions,
 ): DecimalValue {
   const scale = assertScale(options.scale);
+  const roundingMode = resolveRoundingMode(options.roundingMode);
   const roundingIncrement = options.roundingIncrement ?? 1;
 
   if (roundingIncrement !== 1) {
@@ -28,11 +29,13 @@ export function roundDecimal(
   const parts = getDecimalParts(value);
 
   if (parts.sign === 0) {
-    return normalizeDecimal(scale === 0 ? "0" : `0.${"".padEnd(scale, "0")}`);
+    return normalizeComputedDecimal(
+      scale === 0 ? "0" : `0.${"".padEnd(scale, "0")}`,
+    );
   }
 
   if (parts.fraction.length <= scale) {
-    return normalizeDecimal(
+    return normalizeComputedDecimal(
       formatMagnitude(
         parts.sign,
         parts.integer,
@@ -45,7 +48,7 @@ export function roundDecimal(
   const keptFraction = parts.fraction.slice(0, scale);
   const discarded = parts.fraction.slice(scale);
   const shouldIncrement = shouldIncrementMagnitude(
-    options.roundingMode ?? DEFAULT_ROUNDING_MODE,
+    roundingMode,
     parts.sign,
     parts.integer,
     keptFraction,
@@ -56,7 +59,7 @@ export function roundDecimal(
     ? incrementMagnitude(parts.integer, keptFraction, scale)
     : { integer: parts.integer, fraction: keptFraction };
 
-  return normalizeDecimal(
+  return normalizeComputedDecimal(
     formatMagnitude(parts.sign, rounded.integer, rounded.fraction, scale),
   );
 }

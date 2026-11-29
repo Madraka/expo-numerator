@@ -1,5 +1,8 @@
-import { normalizeDecimal } from "./normalizeDecimal";
-import type { RoundingMode } from "../../rounding/roundingModes";
+import { normalizeComputedDecimal, normalizeDecimal } from "./normalizeDecimal";
+import {
+  resolveRoundingMode,
+  type RoundingMode,
+} from "../../rounding/roundingModes";
 import { NumeratorError } from "../errors/NumeratorError";
 import type { DecimalInput, DecimalValue } from "../value/types";
 
@@ -22,7 +25,7 @@ export function addDecimal(
   const scale = Math.max(leftScaled.scale, rightScaled.scale);
   const result = alignScale(leftScaled, scale) + alignScale(rightScaled, scale);
 
-  return normalizeDecimal(formatScaledDecimal(result, scale));
+  return normalizeComputedDecimal(formatScaledDecimal(result, scale));
 }
 
 export function subtractDecimal(
@@ -34,7 +37,7 @@ export function subtractDecimal(
   const scale = Math.max(leftScaled.scale, rightScaled.scale);
   const result = alignScale(leftScaled, scale) - alignScale(rightScaled, scale);
 
-  return normalizeDecimal(formatScaledDecimal(result, scale));
+  return normalizeComputedDecimal(formatScaledDecimal(result, scale));
 }
 
 export function multiplyDecimal(
@@ -46,7 +49,7 @@ export function multiplyDecimal(
   const scale = leftScaled.scale + rightScaled.scale;
   const result = leftScaled.integer * rightScaled.integer;
 
-  return normalizeDecimal(formatScaledDecimal(result, scale));
+  return normalizeComputedDecimal(formatScaledDecimal(result, scale));
 }
 
 export function divideDecimal(
@@ -55,6 +58,7 @@ export function divideDecimal(
   options: DivideDecimalOptions,
 ): DecimalValue {
   const scale = assertScale(options.scale);
+  const roundingMode = resolveRoundingMode(options.roundingMode);
   const leftScaled = toScaledDecimal(left);
   const rightScaled = toScaledDecimal(right);
 
@@ -66,7 +70,9 @@ export function divideDecimal(
   }
 
   if (leftScaled.integer === 0n) {
-    return normalizeDecimal(scale === 0 ? "0" : `0.${"0".repeat(scale)}`);
+    return normalizeComputedDecimal(
+      scale === 0 ? "0" : `0.${"0".repeat(scale)}`,
+    );
   }
 
   const sign: -1 | 1 =
@@ -83,12 +89,14 @@ export function divideDecimal(
     remainder,
     denominator,
     sign,
-    options.roundingMode ?? "halfExpand",
+    roundingMode,
   )
     ? quotient + 1n
     : quotient;
 
-  return normalizeDecimal(formatScaledDecimal(rounded * BigInt(sign), scale));
+  return normalizeComputedDecimal(
+    formatScaledDecimal(rounded * BigInt(sign), scale),
+  );
 }
 
 function toScaledDecimal(value: DecimalInput): ScaledDecimal {

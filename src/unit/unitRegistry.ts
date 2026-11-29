@@ -659,16 +659,36 @@ export const initialUnitRegistry: readonly UnitRegistration[] = Object.freeze([
   ),
 ]);
 
+export type RegisterUnitOptions = {
+  /**
+   * Allow replacing a built-in unit or taking over one of its aliases. The
+   * registry is global, so this affects every consumer of the module.
+   */
+  readonly override?: boolean;
+};
+
+const builtInUnitCodes = new Set<string>();
+let isRegisteringBuiltIns = true;
+
 for (const registration of initialUnitRegistry) {
-  registerUnit(registration);
+  builtInUnitCodes.add(registerUnit(registration).code);
 }
 
-export function registerUnit(registration: UnitRegistration): UnitMeta {
+isRegisteringBuiltIns = false;
+
+export function registerUnit(
+  registration: UnitRegistration,
+  options: RegisterUnitOptions = {},
+): UnitMeta {
   const code = normalizeUnitLookup(registration.code);
   const dimension = registration.dimension.trim();
 
   if (code.length === 0 || dimension.length === 0) {
     throw new NumeratorError("INVALID_UNIT", { registration });
+  }
+
+  if (!isRegisteringBuiltIns && options.override !== true) {
+    assertNoBuiltInConflict(code, registration);
   }
 
   const labels = freezeLabels(registration.labels);
@@ -907,6 +927,54 @@ function getTurkishLongLabel(code: string, fallback: string): string {
   };
 
   return labels[code] ?? fallback;
+}
+
+function assertNoBuiltInConflict(
+  code: string,
+  registration: UnitRegistration,
+): void {
+  if (builtInUnitCodes.has(code)) {
+    throw new NumeratorError("INVALID_UNIT", {
+      unit: code,
+      reason: "Built-in units cannot be redefined without { override: true }.",
+    });
+  }
+
+  const labels = registration.labels;
+  const candidates = [
+    registration.symbol ?? labels.short,
+    labels.short,
+    labels.narrow,
+    labels.long.one,
+    labels.long.other,
+    ...(registration.aliases ?? []),
+    ...Object.values(registration.localeLabels ?? {}).flatMap(
+      (localeLabels) => [
+        localeLabels.short,
+        localeLabels.narrow,
+        localeLabels.long.one,
+        localeLabels.long.other,
+      ],
+    ),
+  ];
+
+  for (const candidate of candidates) {
+    const existing = aliases.get(normalizeUnitLookup(candidate));
+
+    if (
+      existing !== undefined &&
+      existing !== code &&
+      builtInUnitCodes.has(existing)
+    ) {
+      throw new NumeratorError("INVALID_UNIT", {
+        alias: candidate,
+        unit: code,
+        conflictsWith: existing,
+        reason:
+          "Aliases of built-in units cannot be taken over without { override: true }.",
+      });
+    }
+  }
 }
 
 function registerAlias(alias: string, code: string): void {

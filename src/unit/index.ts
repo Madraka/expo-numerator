@@ -34,3 +34,4 @@ export {
   normalizeUnitCode,
   registerUnit,
 } from "./unitRegistry";
+export type { RegisterUnitOptions } from "./unitRegistry";

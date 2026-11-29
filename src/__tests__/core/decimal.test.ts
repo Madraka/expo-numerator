@@ -1,18 +1,28 @@
 import {
   NumeratorError,
   addDecimal,
+  allocateMinorUnits,
+  allocateMoney,
   compareDecimal,
   decimal,
   divideDecimal,
+  formatNumber,
+  fromMinorUnits,
+  getCurrencyMeta,
   hasScale,
+  isCurrencyCode,
   isDecimal,
+  money,
   multiplyDecimal,
   normalizeDecimal,
+  registerCurrency,
+  roundDecimal,
   safeDecimal,
   safeMoney,
   safePercent,
   safeUnit,
   subtractDecimal,
+  toMinorUnits,
 } from "../../index";
 
 describe("decimal value model", () => {
@@ -25,12 +35,48 @@ describe("decimal value model", () => {
     });
   });
 
-  it("normalizes negative zero to canonical zero", () => {
+  it("normalizes negative zero to canonical zero and keeps its scale", () => {
     expect(decimal("-0.000")).toEqual({
       kind: "decimal",
-      value: "0",
+      value: "0.000",
+      scale: 3,
       sign: 0,
     });
+    expect(decimal("-0")).toEqual({ kind: "decimal", value: "0", sign: 0 });
+  });
+
+  it("keeps the requested scale for zero results", () => {
+    expect(roundDecimal("0.001", { scale: 2 }).value).toBe("0.00");
+    expect(divideDecimal("0", "3", { scale: 2 }).value).toBe("0.00");
+    expect(formatNumber(roundDecimal("0.001", { scale: 2 }))).toBe("0.00");
+    expect(hasScale(decimal("0.00"), 2)).toBe(true);
+    expect(fromMinorUnits(0n, "USD").amount).toBe("0.00");
+    expect(
+      allocateMoney(money("0.02", "USD"), [1, 1, 1]).map(
+        (share) => share.amount,
+      ),
+    ).toEqual(["0.01", "0.01", "0.00"]);
+    expect(compareDecimal("0.00", "0")).toBe(0);
+  });
+
+  it("does not apply the input length limit to computed results", () => {
+    expect(addDecimal("9".repeat(128), "1").value).toBe(`1${"0".repeat(128)}`);
+    expect(
+      multiplyDecimal("1".repeat(65), "1".repeat(65)).value.length,
+    ).toBeGreaterThan(128);
+    expect(roundDecimal("1".repeat(30), { scale: 100 }).value.length).toBe(131);
+
+    let compound = decimal("100.00");
+
+    for (let year = 0; year < 70; year += 1) {
+      compound = multiplyDecimal(compound, "1.05");
+    }
+
+    expect(compound.scale).toBe(142);
+    expect(() => decimal("1".repeat(129))).toThrow("VALUE_OUT_OF_RANGE");
+    expect(() =>
+      normalizeDecimal("1".repeat(500), { maxInputLength: Number.NaN }),
+    ).toThrow("VALUE_OUT_OF_RANGE");
   });
 
   it.each([
@@ -191,7 +237,66 @@ describe("decimal value model", () => {
     }
 
     if (!invalidUnit.ok) {
-      expect(invalidUnit.error.code).toBe("VALUE_OUT_OF_RANGE");
+      expect(invalidUnit.error.code).toBe("INVALID_UNIT");
     }
+  });
+
+  it("validates rounding modes up front", () => {
+    expect(() =>
+      roundDecimal("1.24", {
+        scale: 1,
+        roundingMode: "HALF_EVEN" as never,
+      }),
+    ).toThrow("ROUNDING_FAILED");
+    expect(() =>
+      divideDecimal("2", "4", { scale: 1, roundingMode: "bogus" as never }),
+    ).toThrow("ROUNDING_FAILED");
+    expect(() =>
+      toMinorUnits("1.00", "USD", { roundingMode: "halfeven" as never }),
+    ).toThrow("ROUNDING_FAILED");
+  });
+
+  it("re-validates deserialized DecimalValue objects", () => {
+    const forged = { kind: "decimal", value: "5", sign: 0 } as never;
+
+    expect(addDecimal(forged, "1").value).toBe("6");
+    expect(compareDecimal({ kind: "decimal", value: "-5" } as never, "1")).toBe(
+      -1,
+    );
+    expect(() =>
+      decimal({ kind: "decimal", value: "abc", sign: 1 } as never),
+    ).toThrow("INVALID_DECIMAL");
+    expect(decimal(JSON.parse(JSON.stringify(decimal("1.50"))))).toEqual(
+      decimal("1.50"),
+    );
+  });
+
+  it("rejects wrong input types with typed errors and accepts bigint", () => {
+    expect(decimal(10n).value).toBe("10");
+    expect(() => decimal(null as never)).toThrow("INVALID_DECIMAL");
+
+    const nullResult = safeDecimal(null as never);
+    expect(nullResult.ok ? null : nullResult.error.code).toBe(
+      "INVALID_DECIMAL",
+    );
+
+    const numericCurrency = safeMoney("1", 840 as never);
+    expect(numericCurrency.ok ? null : numericCurrency.error.code).toBe(
+      "INVALID_CURRENCY",
+    );
+    expect(isCurrencyCode(123)).toBe(false);
+    expect(() => allocateMinorUnits(100n, [null as never])).toThrow(
+      "INVALID_DECIMAL",
+    );
+  });
+
+  it("covers ISO 4217 fund codes and protects built-in currencies", () => {
+    expect(getCurrencyMeta("CLF").minorUnit).toBe(4);
+    expect(getCurrencyMeta("UYI").minorUnit).toBe(0);
+    expect(getCurrencyMeta("COU").minorUnit).toBe(2);
+    expect(() => registerCurrency({ code: "usd", minorUnit: 0 })).toThrow(
+      "INVALID_CURRENCY",
+    );
+    expect(getCurrencyMeta("USD").minorUnit).toBe(2);
   });
 });
