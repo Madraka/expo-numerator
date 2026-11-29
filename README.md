@@ -149,10 +149,12 @@ import { createExpoNumerator } from "expo-numerator/expo";
 
 ## Status
 
-`0.1.6` adds provider-neutral payment-card entry and redacted display plus a
-registry-backed IBAN domain with parsing, masking, checksum validation,
-caret-safe native input, and dedicated release gates while preserving the
-existing numeric, phone, and Expo surfaces.
+`0.1.7` moves the package and example to Expo SDK 58 / React Native 0.88 and
+fixes data-integrity issues found in a full audit: number, money, phone and
+IBAN inputs keep values intact across blur, paste and controlled updates;
+phone region, type and formatting follow libphonenumber; unregistered locales
+and `parseMoney` no longer coerce values silently; and `PaymentCardInput`
+hardens its native boundary. See the [changelog](CHANGELOG.md) for details.
 
 ## Development
 

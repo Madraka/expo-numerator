@@ -8,6 +8,29 @@
 
 ### 🐛 Bug fixes
 
+### 💡 Others
+
+## 0.1.7 - 2026-11-29
+
+### 🛠 Breaking changes
+
+These are bug fixes, but they change observable output:
+
+- Phone numbers that match a region's general pattern but no number type are
+  now `isValid: false` (libphonenumber semantics), and numbers that match no
+  available format are returned unformatted instead of grouped by a guessed
+  pattern.
+- Unregistered locales whose separators differ from every registered locale
+  of the same language (for example `pl-PL`, `es-MX`, `de-CH`, `sv-SE`) now use
+  separators derived from `Intl.NumberFormat` instead of falling back to
+  another locale.
+- `parseMoney` rejects currency markers that are not a single prefix or
+  suffix, and integer inputs drop pasted fraction digits.
+
+### 🎉 New features
+
+### 🐛 Bug fixes
+
 - `convertUnitToBestFit` and `formatUnitBestFit` now roll up to the next
   larger candidate when rounding to `scale` or `maximumFractionDigits` reaches
   that candidate's threshold, so `999.996 m` at scale 2 reads `1.00 km` instead
