@@ -51,6 +51,35 @@ const scenarios = [
     },
   },
   {
+    name: "paste grouped integer without live formatting",
+    options: { locale: "en-US" },
+    steps: [{ type: "nativeTextChange", text: "1,234,567" }],
+    expected: {
+      text: "1234567",
+      value: "1234567",
+      selection: { start: 7, end: 7 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
+    name: "edit after blur grouping keeps integer magnitude",
+    options: { locale: "en-US" },
+    steps: [
+      { type: "nativeTextChange", text: "1234" },
+      { type: "blur" },
+      { type: "focus" },
+      { type: "nativeTextChange", text: "12345" },
+    ],
+    expected: {
+      text: "12345",
+      value: "12345",
+      selection: { start: 5, end: 5 },
+      isValid: true,
+      errorCode: null,
+    },
+  },
+  {
     name: "replace selected range",
     options: { locale: "en-US" },
     initial: { text: "1234.56", selection: { start: 2, end: 6 } },
@@ -315,6 +344,8 @@ function replayScenario(scenario) {
       state = numerator.applyNumberInputEdit(state, step.edit, options);
     } else if (step.type === "blur") {
       state = numerator.formatNumberInputOnBlur(state, options);
+    } else if (step.type === "focus") {
+      state = numerator.focusNumberInputState(state, options);
     } else {
       throw new Error(`Unknown replay step: ${step.type}`);
     }

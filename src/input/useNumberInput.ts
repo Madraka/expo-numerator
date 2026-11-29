@@ -10,6 +10,7 @@ import {
   formatNumberInputOnBlur,
   resetNumberInputState,
   setNumberInputSelection,
+  syncControlledNumberInputState,
   toggleNumberInputSign,
 } from "./numberInputState";
 import type {
@@ -25,15 +26,26 @@ export function useNumberInput(
   options: NumberInputOptions = {},
 ): UseNumberInputResult {
   const [state, setState] = useState(() => createNumberInputState(options));
-  const isControlled = "value" in options;
+  // `value: undefined` means uncontrolled, matching React's own inputs.
+  const isControlled = options.value !== undefined;
   const pendingFormattedSelectionRef = useRef<TextSelection | null>(null);
+  const formatOptionsSignature = getFormatOptionsSignature(options);
+  const syncedFormatOptionsRef = useRef(formatOptionsSignature);
 
   useEffect(() => {
+    const optionsChanged =
+      syncedFormatOptionsRef.current !== formatOptionsSignature;
+
+    syncedFormatOptionsRef.current = formatOptionsSignature;
+
     if (isControlled) {
-      // Preserve the public controlled-input contract: external option changes
-      // replace the complete editable state after React commits the new props.
-      // eslint-disable-next-line react-hooks/set-state-in-effect
-      setState(createNumberInputState(options));
+      // Controlled values are compared numerically, not by object identity, so
+      // echoing `onValueChange` back through `value` keeps in-progress text,
+      // focus, and the caret instead of rebuilding (and re-emitting) state.
+
+      setState((current) =>
+        syncControlledNumberInputState(current, options, optionsChanged),
+      );
     }
   }, [
     isControlled,
@@ -97,8 +109,8 @@ export function useNumberInput(
   }, [options]);
 
   const focus = useCallback(() => {
-    setState((current) => focusNumberInputState(current));
-  }, []);
+    setState((current) => focusNumberInputState(current, options));
+  }, [options]);
 
   const blur = useCallback(() => {
     setState((current) => formatNumberInputOnBlur(current, options));
@@ -160,6 +172,25 @@ export function useNumberInput(
     commit,
     reset,
   };
+}
+
+function getFormatOptionsSignature(options: NumberInputOptions): string {
+  return JSON.stringify([
+    options.allowDecimal,
+    options.allowNegative,
+    options.currency,
+    options.entryStrategy,
+    options.locale,
+    options.maximumFractionDigits,
+    options.minimumFractionDigits,
+    options.mode,
+    options.parseMode,
+    options.roundingMode,
+    options.signDisplay,
+    options.trailingZeroDisplay,
+    options.unit,
+    options.useGrouping,
+  ]);
 }
 
 function getEndSelection(text: string): TextSelection {

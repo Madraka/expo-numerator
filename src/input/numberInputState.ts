@@ -5,6 +5,7 @@ import type {
   NumberInputState,
   TextSelection,
 } from "./numberInputTypes";
+import { compareDecimal } from "../core/decimal/compareDecimal";
 import { DEFAULT_MAX_DECIMAL_INPUT_LENGTH } from "../core/decimal/decimalConstants";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import { percent } from "../core/value/percent";
@@ -125,11 +126,85 @@ export function setNumberInputSelection(
 
 export function focusNumberInputState(
   state: NumberInputState,
+  options: NumberInputOptions = {},
 ): NumberInputState {
+  const editableText = getFocusEditableText(state.text, options);
+
+  if (editableText === state.text) {
+    return {
+      ...state,
+      isFocused: true,
+    };
+  }
+
+  // Blur formatting adds grouping separators. Remove them when editing
+  // resumes so later edits cannot reinterpret a grouping separator as the
+  // decimal separator (for example "1,234" + "5" becoming 1.2345).
+  return createState(
+    editableText,
+    getCollapsedSelection(editableText.length),
+    options,
+    { ...state, isFocused: true },
+  );
+}
+
+/**
+ * Re-synchronizes a controlled input with its external `value`. When the
+ * incoming value is numerically equal to the value being edited and no other
+ * option changed, the current editable state is kept as-is so in-progress text
+ * ("10.", "-"), focus, and the caret survive the parent echoing the value back.
+ */
+export function syncControlledNumberInputState(
+  current: NumberInputState,
+  options: NumberInputOptions,
+  optionsChanged: boolean,
+): NumberInputState {
+  // A parent that stores the raw text (`value={text} onChangeText={setText}`)
+  // echoes partial input such as "-" or "1." verbatim; keep editing state.
+  if (
+    !optionsChanged &&
+    typeof options.value === "string" &&
+    options.value === current.text
+  ) {
+    return current;
+  }
+
+  const next = createNumberInputState(options);
+
+  if (
+    !optionsChanged &&
+    current.isValid &&
+    next.isValid &&
+    numericValuesEqual(next.value, current.value)
+  ) {
+    return current;
+  }
+
   return {
-    ...state,
-    isFocused: true,
+    ...next,
+    isFocused: current.isFocused,
   };
+}
+
+function getFocusEditableText(
+  text: string,
+  options: NumberInputOptions,
+): string {
+  if (options.formatWhileEditing === true || isDigitEntryStrategy(options)) {
+    return text;
+  }
+
+  const symbols = getLocaleSymbols({ locale: options.locale });
+  const groupingSeparator = symbols.grouping.separator;
+
+  if (groupingSeparator === symbols.decimal || groupingSeparator === "") {
+    return text;
+  }
+
+  return text
+    .split(groupingSeparator)
+    .join("")
+    .replace(INPUT_SPACE_PATTERN, "");
 }
 
 export function toggleNumberInputSign(
@@ -429,7 +504,6 @@ function getEditableDecimalSeparator(
   const groupingSeparator = symbols.grouping.separator;
 
   if (
-    options.formatWhileEditing === true &&
     options.useGrouping !== false &&
     character === groupingSeparator &&
     character !== symbols.decimal &&
@@ -588,15 +662,22 @@ function markCommitted(state: NumberInputState): NumberInputState {
 function getInitialExternalValue(
   options: NumberInputOptions,
 ): NumberInputExternalValue | null | undefined {
-  if ("value" in options) {
-    return options.value;
+  if (options.value !== undefined) {
+    return toEmptyAwareExternalValue(options.value);
   }
 
-  if ("defaultValue" in options) {
-    return options.defaultValue;
+  if (options.defaultValue !== undefined) {
+    return toEmptyAwareExternalValue(options.defaultValue);
   }
 
-  return options.initialValue;
+  return toEmptyAwareExternalValue(options.initialValue);
+}
+
+/** A string-controlled input commonly starts as `value=""`: treat it as empty. */
+function toEmptyAwareExternalValue(
+  value: NumberInputExternalValue | null | undefined,
+): NumberInputExternalValue | null | undefined {
+  return typeof value === "string" && value.trim() === "" ? null : value;
 }
 
 function formatEditableTextFromExternalValue(
@@ -835,22 +916,30 @@ function numericValuesEqual(
     return false;
   }
 
+  // Compare numerically: "10.0" and "10.00" are the same amount, and a
+  // controlled parent echoing either form must not reset the editable text.
   switch (left.kind) {
     case "decimal":
-      return right.kind === "decimal" && left.value === right.value;
+      return (
+        right.kind === "decimal" &&
+        compareDecimal(left.value, right.value) === 0
+      );
     case "percent":
-      return right.kind === "percent" && left.value === right.value;
+      return (
+        right.kind === "percent" &&
+        compareDecimal(left.value, right.value) === 0
+      );
     case "money":
       return (
         right.kind === "money" &&
-        left.amount === right.amount &&
-        left.currency === right.currency
+        left.currency === right.currency &&
+        compareDecimal(left.amount, right.amount) === 0
       );
     case "unit":
       return (
         right.kind === "unit" &&
-        left.value === right.value &&
-        left.unit === right.unit
+        left.unit === right.unit &&
+        compareDecimal(left.value, right.value) === 0
       );
   }
 }
