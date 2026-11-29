@@ -55,8 +55,8 @@ tags:
     element:
       id: expo-numerator-card-number-input
     direction: UP
-    centerElement: true
-    visibilityPercentage: 50
+    # Not centered: the number field must stay near the top so the keyboard
+    # it opens does not cover the expiry and CVC fields tapped next.
     timeout: 60000
 - tapOn:
     id: expo-numerator-card-number-input
