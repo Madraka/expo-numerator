@@ -189,10 +189,10 @@ describe("unit registry and measurement domain", () => {
     ).toBe("32.00");
     expect(
       convertUnit(unit("32", "fahrenheit"), "celsius", { scale: 2 }).value,
-    ).toBe("0");
+    ).toBe("0.00");
     expect(
       convertUnit(unit("273.15", "kelvin"), "celsius", { scale: 2 }).value,
-    ).toBe("0");
+    ).toBe("0.00");
   });
 
   it("rejects incompatible conversion requests", () => {

@@ -1,6 +1,9 @@
 import { getUnitMeta } from "./unitRegistry";
 import { getUnitValueMeta } from "./unitValueIntegrity";
-import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
+import {
+  normalizeComputedDecimal,
+  normalizeDecimal,
+} from "../core/decimal/normalizeDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { UnitValue } from "../core/value/types";
 import { unit } from "../core/value/unit";
@@ -115,13 +118,14 @@ function convertDecimalByFormula(
   );
 
   if (sign === 0) {
-    return normalizeDecimal(
+    return normalizeComputedDecimal(
       options.scale === 0 ? "0" : `0.${"0".repeat(options.scale)}`,
     ).value;
   }
 
-  return normalizeDecimal(formatScaledInteger(rounded, options.scale, sign))
-    .value;
+  return normalizeComputedDecimal(
+    formatScaledInteger(rounded, options.scale, sign),
+  ).value;
 }
 
 function divideToScaledInteger(
