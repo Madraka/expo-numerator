@@ -227,3 +227,72 @@ describe("phone region and type parity with google-libphonenumber", () => {
     expect(parsePhone("+447781123456").region).toBe("GG");
   });
 });
+
+describe("phone formatting parity with google-libphonenumber", () => {
+  // Formatting rules that differ between the pinned metadata snapshot and the
+  // google-libphonenumber oracle version.
+  const SNAPSHOT_FORMAT_DIFFERENCES = new Set([
+    "+911800123456",
+    "+441534456789",
+    "+77123456789",
+    "+421221234567",
+  ]);
+
+  it("formats every valid example number like libphonenumber", () => {
+    const mismatches: string[] = [];
+    const seen = new Set<string>();
+
+    for (const region of googlePhoneUtil.getSupportedRegions() as string[]) {
+      for (const typeValue of Object.values(googleType) as number[]) {
+        const example = googlePhoneUtil.getExampleNumberForType(
+          region,
+          typeValue,
+        );
+
+        if (!example || !googlePhoneUtil.isValidNumber(example)) {
+          continue;
+        }
+
+        const e164 = googlePhoneUtil.format(example, googleFormat.E164);
+
+        if (seen.has(e164) || SNAPSHOT_FORMAT_DIFFERENCES.has(e164)) {
+          continue;
+        }
+
+        seen.add(e164);
+
+        const national = formatPhone(e164, { format: "national" });
+        const international = formatPhone(e164, { format: "international" });
+        const expectedNational = googlePhoneUtil.format(
+          example,
+          googleFormat.NATIONAL,
+        );
+        const expectedInternational = googlePhoneUtil.format(
+          example,
+          googleFormat.INTERNATIONAL,
+        );
+
+        if (national !== expectedNational) {
+          mismatches.push(
+            `${e164} national ${national} != ${expectedNational}`,
+          );
+        }
+
+        if (international !== expectedInternational) {
+          mismatches.push(
+            `${e164} international ${international} != ${expectedInternational}`,
+          );
+        }
+      }
+    }
+
+    expect(seen.size).toBeGreaterThan(900);
+    expect(mismatches).toEqual([]);
+  });
+
+  it("applies the national prefix rule to the format template (Argentina)", () => {
+    expect(formatPhone("+5491123456789", { format: "national" })).toBe(
+      "011 15-2345-6789",
+    );
+  });
+});
