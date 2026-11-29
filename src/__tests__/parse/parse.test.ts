@@ -1,8 +1,11 @@
 import { NumeratorError } from "../../core/errors/NumeratorError";
 import {
+  compareDecimal,
   formatMoney,
   formatNumber,
   formatPercent,
+  getCurrencyMeta,
+  getRegisteredLocaleCodes,
   money,
   parse,
   parseMoney,
@@ -10,6 +13,8 @@ import {
   parsePercent,
   parseUnit,
   percent,
+  roundDecimal,
+  safeParseMoney,
 } from "../../index";
 
 describe("parseNumber", () => {
@@ -69,6 +74,65 @@ describe("parseNumber", () => {
 });
 
 describe("parseMoney", () => {
+  it("round-trips formatMoney output for every locale, display and sign", () => {
+    const failures: string[] = [];
+    const currencies = ["USD", "EUR", "TRY", "JPY", "INR", "BRL", "ZAR", "KWD"];
+    const displays = ["symbol", "code", "name", "narrowSymbol"] as const;
+
+    for (const locale of getRegisteredLocaleCodes()) {
+      for (const currency of currencies) {
+        const scale = getCurrencyMeta(currency).minorUnit;
+
+        for (const currencyDisplay of displays) {
+          for (const amount of ["1234.5", "-1234.5", "0", "-0.5"]) {
+            for (const currencySign of ["standard", "accounting"] as const) {
+              const text = formatMoney(money(amount, currency), {
+                currencyDisplay,
+                currencySign,
+                locale,
+              });
+              const expected = roundDecimal(amount, { scale }).value;
+              const result = safeParseMoney(text, { currency, locale });
+
+              if (
+                !result.ok ||
+                compareDecimal(result.value.amount, expected) !== 0
+              ) {
+                failures.push(
+                  `${locale} ${currencyDisplay} ${JSON.stringify(text)}`,
+                );
+              }
+            }
+          }
+        }
+      }
+    }
+
+    expect(failures).toEqual([]);
+  });
+
+  it("only accepts one target currency marker as a prefix or suffix", () => {
+    for (const text of ["$1$2", "1USD000", "1$000.50", "$$5", "5usdusd"]) {
+      expect(safeParseMoney(text, { currency: "USD" }).ok).toBe(false);
+    }
+
+    expect(parseMoney("$-5", { currency: "USD" }).amount).toBe("-5");
+    expect(parseMoney("-USD 1,234.50", { currency: "USD" }).amount).toBe(
+      "-1234.50",
+    );
+  });
+
+  it("does not detect ZAR's R inside other currency codes or names", () => {
+    expect(parseMoney("EUR 5", { currency: "EUR" }).amount).toBe("5");
+    expect(parseMoney("5 TRY", { currency: "TRY" }).amount).toBe("5");
+    expect(parseMoney("Indian Rupee 5", { currency: "INR" }).amount).toBe("5");
+    expect(parseMoney("R 5", { currency: "ZAR" }).amount).toBe("5");
+    expect(() => parseMoney("R 5", { currency: "USD" })).toThrow(
+      NumeratorError,
+    );
+    expect(() => parseMoney("€5", { currency: "USD" })).toThrow(NumeratorError);
+  });
+
   it("parses localized money with symbol or code", () => {
     expect(
       parseMoney("₺1.234,56", { locale: "tr-TR", currency: "TRY" }).amount,
