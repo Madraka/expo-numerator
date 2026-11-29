@@ -14,7 +14,8 @@ dependency versions for Expo/React Native projects.
 ## Expo Provider
 
 ```tsx
-import { NumeratorProvider, useNumerator } from "expo-numerator";
+import { Text } from "react-native";
+import { MoneyInput, NumeratorProvider, useNumerator } from "expo-numerator";
 
 export function App() {
   return (
@@ -27,12 +28,21 @@ export function App() {
 function AmountScreen() {
   const numerator = useNumerator();
 
-  return numerator.formatNumber("1234.56");
+  return (
+    <>
+      <Text>{numerator.formatNumber("1234.56")}</Text>
+      {/* No locale prop: the input follows the provider (tr-TR). */}
+      <MoneyInput currency="TRY" />
+    </>
+  );
 }
 ```
 
 Use the provider when a tree should share one locale and one Expo integration
-surface.
+surface. Number, money, percent, integer and unit inputs without a `locale`
+prop use the provider's resolved locale; an explicit `locale` prop still wins.
+The provider memoizes on the option values, so inline `options` objects do not
+rebuild the numerator on every render.
 
 ## Device Locale
 

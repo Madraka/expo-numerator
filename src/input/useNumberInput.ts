@@ -1,5 +1,6 @@
-import { useCallback, useEffect, useRef, useState } from "react";
+import { useCallback, useContext, useEffect, useRef, useState } from "react";
 
+import { InputLocaleContext } from "./inputLocaleContext";
 import {
   applyNumberInputEdit,
   applyNumberInputNativeTextChange,
@@ -23,8 +24,14 @@ import type {
 } from "./numberInputTypes";
 
 export function useNumberInput(
-  options: NumberInputOptions = {},
+  inputOptions: NumberInputOptions = {},
 ): UseNumberInputResult {
+  const contextLocale = useContext(InputLocaleContext);
+  // Inputs without an explicit locale follow the surrounding NumeratorProvider.
+  const options =
+    inputOptions.locale === undefined && contextLocale !== undefined
+      ? { ...inputOptions, locale: contextLocale }
+      : inputOptions;
   const [state, setState] = useState(() => createNumberInputState(options));
   // `value: undefined` means uncontrolled, matching React's own inputs.
   const isControlled = options.value !== undefined;
