@@ -124,7 +124,7 @@ formatNumber("1234.56", { locale: "tr-TR" }); // "1.234,56"
 formatNumber("999.95", {
   maximumFractionDigits: 1,
   notation: "scientific",
-}); // "1.0E3"
+}); // "1E3"
 formatMoney(money("1234.56", "TRY"), { locale: "tr-TR" });
 formatPercent(percent("0.125"), { locale: "tr-TR" });
 

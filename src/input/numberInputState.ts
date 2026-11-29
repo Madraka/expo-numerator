@@ -386,11 +386,26 @@ function getDigitEntryDisplayText(
     return parseText;
   }
 
-  return formatNumber(parseText, {
-    ...getModeFormatOptions(options),
-    ...getDigitEntryFormatDigits(options),
-    useGrouping: options.useGrouping,
-  });
+  return stripSignBidiMark(
+    formatNumber(parseText, {
+      ...getModeFormatOptions(options),
+      ...getDigitEntryFormatDigits(options),
+      useGrouping: options.useGrouping,
+    }),
+    options,
+  );
+}
+
+/**
+ * Editable text never carries the RTL sign mark that display formatting adds
+ * ("\u061c-5" in ar-EG): caret math and sign toggling work on the bare sign.
+ */
+function stripSignBidiMark(text: string, options: NumberInputOptions): string {
+  const mark = getLocaleSymbols({ locale: options.locale }).signBidiMark;
+
+  return mark !== undefined && text.startsWith(mark)
+    ? text.slice(mark.length)
+    : text;
 }
 
 function getDigitEntryFormatDigits(
@@ -761,14 +776,17 @@ function formatEditableTextFromDecimal(
   options: NumberInputOptions,
   keepUngrouped: boolean,
 ): string {
-  return formatNumber(value, {
-    ...getModeFormatOptions(options),
-    // Editable text stays in ASCII digits so caret and sanitize logic hold.
-    numberingSystem: "latn",
-    useGrouping: keepUngrouped
-      ? (options.useGrouping ?? false)
-      : options.useGrouping,
-  });
+  return stripSignBidiMark(
+    formatNumber(value, {
+      ...getModeFormatOptions(options),
+      // Editable text stays in ASCII digits so caret and sanitize logic hold.
+      numberingSystem: "latn",
+      useGrouping: keepUngrouped
+        ? (options.useGrouping ?? false)
+        : options.useGrouping,
+    }),
+    options,
+  );
 }
 
 function formatTextWhileEditing(
