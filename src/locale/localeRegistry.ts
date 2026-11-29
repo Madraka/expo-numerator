@@ -52,6 +52,24 @@ export type LocaleSymbols = {
    * stays ungrouped while "12345" groups (es-ES, it-IT, pt-PT, pl-PL).
    */
   readonly minimumGroupingDigits?: number;
+  /**
+   * Bidi mark CLDR places before a displayed sign in RTL locales (U+061C in
+   * ar-EG, U+200E in fa-IR). Formatting emits it; parsing and input text
+   * never require it.
+   */
+  readonly signBidiMark?: string;
+  /**
+   * Whether `currencySign: "accounting"` wraps negatives in parentheses
+   * (en-US "($7.00)"). `false` for locales whose CLDR accounting pattern
+   * keeps the minus sign (de-DE "-7,00 $"). Defaults to `true`.
+   */
+  readonly accountingParentheses?: boolean;
+  /**
+   * Where a money sign goes relative to a prefix currency: CLDR nl-NL writes
+   * "€ -7,00" (`"afterCurrency"`); most locales write "-€7.00". Defaults to
+   * `"beforeCurrency"`.
+   */
+  readonly currencySignPosition?: "beforeCurrency" | "afterCurrency";
 };
 
 export type LocaleSymbolsRegistration = Omit<
@@ -116,6 +134,9 @@ function freezeLocaleSymbols(
       : undefined,
     numberingSystem: symbols.numberingSystem,
     minimumGroupingDigits: symbols.minimumGroupingDigits,
+    signBidiMark: symbols.signBidiMark,
+    accountingParentheses: symbols.accountingParentheses,
+    currencySignPosition: symbols.currencySignPosition,
   });
 }
 

@@ -21,6 +21,30 @@ import {
 import type { NumericValue } from "../../index";
 
 describe("number input state engine", () => {
+  it("never puts the RTL display sign mark into editable text", () => {
+    for (const locale of ["ar-EG", "fa-IR"]) {
+      const state = createNumberInputState({ initialValue: "-1234.5", locale });
+      const blurred = formatNumberInputOnBlur(state, { locale });
+      const focused = focusNumberInputState(blurred, { locale });
+      const toggled = toggleNumberInputSign(
+        createNumberInputState({ initialValue: "5", locale }),
+        { locale },
+      );
+
+      for (const text of [
+        state.text,
+        blurred.text,
+        focused.text,
+        toggled.text,
+      ]) {
+        expect(text).not.toMatch(/[\u061c\u200e\u200f]/);
+      }
+
+      expectDecimalValue(focused.value, "-1234.5");
+      expectDecimalValue(toggled.value, "-5");
+    }
+  });
+
   it("creates initial text and value without grouping for editable state", () => {
     const state = createNumberInputState({
       initialValue: "1234.5",

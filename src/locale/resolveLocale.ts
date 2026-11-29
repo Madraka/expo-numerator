@@ -106,6 +106,9 @@ type IntlSeparators = {
   readonly currencyPattern?: AffixPattern;
   readonly percentPattern?: AffixPattern;
   readonly minimumGroupingDigits: number;
+  readonly signBidiMark?: string;
+  readonly accountingParentheses: boolean;
+  readonly currencySignPosition: "beforeCurrency" | "afterCurrency";
 };
 
 const SPACE_LIKE = /[\s\u00a0\u202f]/g;
@@ -136,8 +139,14 @@ function getIntlSeparators(locale: string): IntlSeparators | null {
       .map((part) => part.value.length);
     const decimal = parts.find((part) => part.type === "decimal")?.value;
     const group = parts.find((part) => part.type === "group")?.value;
-    const minusSign =
-      parts.find((part) => part.type === "minusSign")?.value ?? "-";
+    const minusIndex = parts.findIndex((part) => part.type === "minusSign");
+    const minusSign = parts[minusIndex]?.value ?? "-";
+    const beforeMinus = minusIndex > 0 ? parts[minusIndex - 1] : undefined;
+    const signBidiMark =
+      beforeMinus?.type === "literal" &&
+      /^[\u061c\u200e\u200f]+$/.test(beforeMinus.value)
+        ? beforeMinus.value
+        : undefined;
     const plusSign =
       new Intl.NumberFormat(locale, {
         signDisplay: "always",
@@ -162,6 +171,9 @@ function getIntlSeparators(locale: string): IntlSeparators | null {
       plusSign,
       primary,
       secondary,
+      signBidiMark,
+      accountingParentheses: usesAccountingParentheses(locale),
+      currencySignPosition: getCurrencySignPosition(locale),
       currencyPattern: getIntlAffixPattern(
         new Intl.NumberFormat(locale, { currency: "EUR", style: "currency" }),
         "currency",
@@ -180,6 +192,39 @@ function getIntlSeparators(locale: string): IntlSeparators | null {
     };
   } catch {
     return null;
+  }
+}
+
+function getCurrencySignPosition(
+  locale: string,
+): "beforeCurrency" | "afterCurrency" {
+  const types = new Intl.NumberFormat(locale, {
+    currency: "EUR",
+    style: "currency",
+  })
+    .formatToParts(-1)
+    .map((part) => part.type);
+  const currency = types.indexOf("currency");
+  const minus = types.indexOf("minusSign");
+
+  return currency >= 0 &&
+    minus > currency &&
+    currency < types.indexOf("integer")
+    ? "afterCurrency"
+    : "beforeCurrency";
+}
+
+function usesAccountingParentheses(locale: string): boolean {
+  try {
+    return new Intl.NumberFormat(locale, {
+      currency: "USD",
+      currencySign: "accounting",
+      style: "currency",
+    } as Intl.NumberFormatOptions)
+      .formatToParts(-1)
+      .every((part) => part.type !== "minusSign");
+  } catch {
+    return true;
   }
 }
 
@@ -274,6 +319,9 @@ function deriveLocaleSymbols(
     // Compact words are language-specific; do not borrow another language's.
     compactPatterns: sameLanguage ? base.compactPatterns : undefined,
     minimumGroupingDigits: separators.minimumGroupingDigits,
+    signBidiMark: separators.signBidiMark,
+    accountingParentheses: separators.accountingParentheses,
+    currencySignPosition: separators.currencySignPosition,
   });
 }
 

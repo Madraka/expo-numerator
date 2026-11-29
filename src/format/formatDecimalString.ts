@@ -25,7 +25,14 @@ export function formatDecimalString(
     rounded.sign === -1 ? rounded.value.slice(1) : rounded.value;
   const [rawInteger = "0", rawFraction = ""] = magnitude.split(".");
   const minimumFractionDigits = options.minimumFractionDigits ?? 0;
-  const fraction = rawFraction.padEnd(minimumFractionDigits, "0");
+  // Like Intl.NumberFormat, maximumFractionDigits only caps the fraction:
+  // zeros past minimumFractionDigits are dropped ("7" at max 4 is "7", not
+  // "7.0000"). Without a maximum the input scale is kept as written.
+  const keptFraction =
+    targetScale === null
+      ? rawFraction
+      : stripTrailingZeros(rawFraction, minimumFractionDigits);
+  const fraction = keptFraction.padEnd(minimumFractionDigits, "0");
   const visibleFraction = shouldStripFraction(fraction, options)
     ? ""
     : fraction;
@@ -79,6 +86,16 @@ function getTargetScale(
   return null;
 }
 
+function stripTrailingZeros(fraction: string, minimumLength: number): string {
+  let end = fraction.length;
+
+  while (end > minimumLength && fraction[end - 1] === "0") {
+    end -= 1;
+  }
+
+  return fraction.slice(0, end);
+}
+
 function assertFractionDigits(value: number): void {
   if (!Number.isInteger(value) || value < 0 || value > 100) {
     throw new NumeratorError("VALUE_OUT_OF_RANGE", {
@@ -126,23 +143,21 @@ export function getSignPrefix(
   signDisplay: BaseFormatOptions["signDisplay"],
   symbols: ReturnType<typeof getLocaleSymbols>,
 ): string {
+  const mark = symbols.signBidiMark ?? "";
+
   if (signDisplay === "never") {
     return "";
   }
 
   if (sign === -1) {
-    return signDisplay === "negative" ||
-      signDisplay === undefined ||
-      signDisplay === "auto"
-      ? symbols.minusSign
-      : symbols.minusSign;
+    return `${mark}${symbols.minusSign}`;
   }
 
   if (
     signDisplay === "always" ||
     (signDisplay === "exceptZero" && sign !== 0)
   ) {
-    return symbols.plusSign;
+    return `${mark}${symbols.plusSign}`;
   }
 
   return "";

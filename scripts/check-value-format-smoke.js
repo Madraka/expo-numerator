@@ -127,7 +127,7 @@ function checkFormatMatrix(numerator) {
         numerator.formatNumber("999.95", {
           maximumFractionDigits: 1,
           notation: "scientific",
-        }) === "1.0E3",
+        }) === "1E3",
     ],
     [
       "engineering rounding rollover",
@@ -214,7 +214,7 @@ function checkFormatMatrix(numerator) {
           })
           .map((part) => `${part.type}:${part.value}`)
           .join("|") ===
-        "integer:1|decimal:.|fraction:0|exponentSeparator:E|exponentInteger:3",
+        "integer:1|exponentSeparator:E|exponentInteger:3",
     ],
   ];
 

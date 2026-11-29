@@ -76,6 +76,11 @@ describe("parseNumber", () => {
     expect(
       strict(new Intl.NumberFormat("fa-IR").format(-1234.5), "fa-IR"),
     ).toBe("-1234.5");
+    // A full three-digit leading group after a sign that differs from the
+    // locale minus (fa-IR uses U+2212).
+    expect(strict("-۱۲۳٬۴۵۰", "fa-IR")).toBe("-123450");
+    expect(strict("\u2212۱۲۳٬۴۵۰٫۵", "fa-IR")).toBe("-123450.5");
+    expect(strict("\u2212123,450", "en-US")).toBe("-123450");
     expect(parseNumber("١٬٢٣٤", { locale: "ar-EG", mode: "loose" }).value).toBe(
       "1234",
     );

@@ -72,6 +72,17 @@ function splitDecimalParts(
   const symbols = getLocaleSymbols({ locale: options.locale });
   const parts: NumberFormatPart[] = [];
   let cursor = formatted;
+  const mark = symbols.signBidiMark ?? "";
+
+  // Intl reports the RTL bidi mark before a sign as its own literal part.
+  if (
+    mark.length > 0 &&
+    (cursor.startsWith(`${mark}${symbols.minusSign}`) ||
+      cursor.startsWith(`${mark}${symbols.plusSign}`))
+  ) {
+    parts.push({ type: "literal", value: mark });
+    cursor = cursor.slice(mark.length);
+  }
 
   if (cursor.startsWith(symbols.minusSign)) {
     parts.push({ type: "minusSign", value: symbols.minusSign });
