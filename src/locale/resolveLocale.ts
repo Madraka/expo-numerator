@@ -12,20 +12,57 @@ export type ResolveLocaleOptions = {
   fallbackLocale?: string;
 };
 
+/**
+ * Symbols derived at runtime from `Intl.NumberFormat` for locales that are not
+ * registered and whose separators differ from every registered locale of the
+ * same language (for example pl-PL, es-MX, de-CH).
+ */
+const derivedLocaleSymbols = new Map<string, LocaleSymbols>();
+
 export function resolveLocale(options: ResolveLocaleOptions = {}): string {
   const requested = options.locale ?? options.fallbackLocale ?? DEFAULT_LOCALE;
   const canonical = canonicalizeLocale(requested);
 
-  if (getRegisteredLocaleSymbols(canonical)) {
+  if (
+    getRegisteredLocaleSymbols(canonical) ||
+    derivedLocaleSymbols.has(canonical)
+  ) {
     return canonical;
   }
 
-  const languageMatch = getRegisteredLocaleCodes().find(
-    (code) => code.split("-")[0] === canonical.split("-")[0],
+  const language = canonical.split("-")[0];
+  const languageMatches = getRegisteredLocaleCodes().filter(
+    (code) => code.split("-")[0] === language,
   );
+  const intlSeparators = getIntlSeparators(canonical);
 
-  if (languageMatch) {
-    return languageMatch;
+  if (intlSeparators === null) {
+    // Without platform Intl data for the locale, keep the documented
+    // language-then-fallback resolution.
+    if (languageMatches[0] !== undefined) {
+      return languageMatches[0];
+    }
+  } else {
+    // Never resolve to a locale whose separators differ: "1,500" in pl-PL is
+    // 1.5, so silently using en-US rules would parse it as 1500.
+    const compatibleMatch = languageMatches.find((code) =>
+      separatorsMatch(getRegisteredLocaleSymbols(code)!, intlSeparators),
+    );
+
+    if (compatibleMatch !== undefined) {
+      return compatibleMatch;
+    }
+
+    const base =
+      getRegisteredLocaleSymbols(languageMatches[0] ?? "") ??
+      getRegisteredLocaleSymbols(DEFAULT_LOCALE)!;
+
+    derivedLocaleSymbols.set(
+      canonical,
+      deriveLocaleSymbols(canonical, intlSeparators, base, language),
+    );
+
+    return canonical;
   }
 
   const fallback = canonicalizeLocale(options.fallbackLocale ?? DEFAULT_LOCALE);
@@ -47,13 +84,190 @@ export function getLocaleSymbols(
     typeof options === "string"
       ? resolveLocale({ locale: options })
       : resolveLocale(options);
-  const symbols = getRegisteredLocaleSymbols(locale);
+  const symbols =
+    getRegisteredLocaleSymbols(locale) ?? derivedLocaleSymbols.get(locale);
 
   if (!symbols) {
     throw new NumeratorError("INVALID_LOCALE", { locale });
   }
 
   return symbols;
+}
+
+type AffixPattern = { readonly prefix: string; readonly suffix: string };
+
+type IntlSeparators = {
+  readonly decimal: string;
+  readonly group: string;
+  readonly minusSign: string;
+  readonly plusSign: string;
+  readonly primary: number;
+  readonly secondary?: number;
+  readonly currencyPattern?: AffixPattern;
+  readonly percentPattern?: AffixPattern;
+};
+
+const SPACE_LIKE = /[\s\u00a0\u202f]/g;
+
+function getIntlSeparators(locale: string): IntlSeparators | null {
+  try {
+    if (
+      typeof Intl === "undefined" ||
+      typeof Intl.NumberFormat !== "function" ||
+      Intl.NumberFormat.supportedLocalesOf([locale]).length === 0
+    ) {
+      return null;
+    }
+
+    const formatter = new Intl.NumberFormat(locale, {
+      maximumFractionDigits: 1,
+      minimumFractionDigits: 1,
+      useGrouping: true,
+    });
+
+    if (typeof formatter.formatToParts !== "function") {
+      return null;
+    }
+
+    const parts = formatter.formatToParts(-12345678.5);
+    const integers = parts
+      .filter((part) => part.type === "integer")
+      .map((part) => part.value.length);
+    const decimal = parts.find((part) => part.type === "decimal")?.value;
+    const group = parts.find((part) => part.type === "group")?.value;
+    const minusSign =
+      parts.find((part) => part.type === "minusSign")?.value ?? "-";
+    const plusSign =
+      new Intl.NumberFormat(locale, {
+        signDisplay: "always",
+      } as Intl.NumberFormatOptions)
+        .formatToParts(1)
+        .find((part) => part.type === "plusSign")?.value ?? "+";
+
+    if (decimal === undefined || group === undefined || integers.length < 2) {
+      return null;
+    }
+
+    const primary = integers[integers.length - 1]!;
+    const secondary =
+      integers.length > 2 && integers[integers.length - 2] !== primary
+        ? integers[integers.length - 2]
+        : undefined;
+
+    return {
+      decimal,
+      group,
+      minusSign,
+      plusSign,
+      primary,
+      secondary,
+      currencyPattern: getIntlAffixPattern(
+        new Intl.NumberFormat(locale, { currency: "EUR", style: "currency" }),
+        "currency",
+        "{currency}",
+      ),
+      percentPattern: getIntlAffixPattern(
+        new Intl.NumberFormat(locale, { style: "percent" }),
+        "percentSign",
+        null,
+      ),
+    };
+  } catch {
+    return null;
+  }
+}
+
+/**
+ * Reads where the currency or percent sign sits around a positive number,
+ * including the literal spacing, e.g. pl-PL currency `{ prefix: "", suffix:
+ * " {currency}" }`.
+ */
+function getIntlAffixPattern(
+  formatter: Intl.NumberFormat,
+  markerType: "currency" | "percentSign",
+  placeholder: string | null,
+): AffixPattern | undefined {
+  const parts = formatter.formatToParts(1);
+  const numberIndex = parts.findIndex((part) => part.type === "integer");
+  const markerIndex = parts.findIndex((part) => part.type === markerType);
+
+  if (numberIndex < 0 || markerIndex < 0) {
+    return undefined;
+  }
+
+  const marker = placeholder ?? parts[markerIndex]!.value;
+  const affix = (from: number, to: number) =>
+    parts
+      .slice(from, to)
+      .map((part) =>
+        part.type === markerType
+          ? marker
+          : part.type === "literal"
+            ? part.value
+            : "",
+      )
+      .join("");
+
+  return markerIndex < numberIndex
+    ? { prefix: affix(0, numberIndex), suffix: "" }
+    : {
+        prefix: "",
+        suffix: affix(
+          parts.findIndex(
+            (part, index) =>
+              index > numberIndex &&
+              (part.type === "literal" || part.type === markerType),
+          ),
+          parts.length,
+        ),
+      };
+}
+
+function separatorsMatch(
+  symbols: LocaleSymbols,
+  separators: IntlSeparators,
+): boolean {
+  return (
+    symbols.decimal === separators.decimal &&
+    symbols.group.replace(SPACE_LIKE, " ") ===
+      separators.group.replace(SPACE_LIKE, " ") &&
+    symbols.grouping.primary === separators.primary &&
+    (symbols.grouping.secondary ?? symbols.grouping.primary) ===
+      (separators.secondary ?? separators.primary)
+  );
+}
+
+function deriveLocaleSymbols(
+  locale: string,
+  separators: IntlSeparators,
+  base: LocaleSymbols,
+  language: string | undefined,
+): LocaleSymbols {
+  const sameLanguage = base.locale.split("-")[0] === language;
+
+  return Object.freeze({
+    ...base,
+    locale,
+    decimal: separators.decimal,
+    group: separators.group,
+    minusSign: separators.minusSign,
+    plusSign: separators.plusSign,
+    grouping: Object.freeze({
+      primary: separators.primary,
+      ...(separators.secondary === undefined
+        ? {}
+        : { secondary: separators.secondary }),
+      separator: separators.group,
+    }),
+    currencyPattern: Object.freeze(
+      separators.currencyPattern ?? base.currencyPattern,
+    ),
+    percentPattern: Object.freeze(
+      separators.percentPattern ?? base.percentPattern,
+    ),
+    // Compact words are language-specific; do not borrow another language's.
+    compactPatterns: sameLanguage ? base.compactPatterns : undefined,
+  });
 }
 
 function canonicalizeLocale(locale: string): string {

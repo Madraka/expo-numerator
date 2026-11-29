@@ -1,8 +1,10 @@
 import {
   NumeratorError,
+  formatNumber,
   getLocaleSymbols,
   getRegisteredLocaleCodes,
   normalizeDigits,
+  parseNumber,
   registerLocaleSymbols,
   resolveLocale,
   validateGrouping,
@@ -14,10 +16,28 @@ describe("locale registry and resolution", () => {
     expect(resolveLocale({ locale: "tr" })).toBe("tr-TR");
   });
 
-  it("falls back to the configured fallback locale", () => {
-    expect(resolveLocale({ locale: "sv-SE", fallbackLocale: "en-US" })).toBe(
+  it("falls back to the configured fallback locale for unknown locales", () => {
+    expect(resolveLocale({ locale: "zz-ZZ", fallbackLocale: "en-US" })).toBe(
       "en-US",
     );
+  });
+
+  it("never resolves to a locale with different separators", () => {
+    // sv-SE, pl-PL, es-MX and de-CH are not registered; their separators
+    // differ from en-US / es-ES / de-DE, so they derive symbols from Intl.
+    expect(resolveLocale({ locale: "sv-SE", fallbackLocale: "en-US" })).toBe(
+      "sv-SE",
+    );
+    expect(parseNumber("1,500", { locale: "pl-PL" }).value).toBe("1.500");
+    expect(parseNumber("1.500", { locale: "es-MX" }).value).toBe("1.500");
+    expect(parseNumber("1,500", { locale: "es-MX" }).value).toBe("1500");
+    expect(formatNumber("1234.5", { locale: "de-CH" })).toBe(
+      new Intl.NumberFormat("de-CH").format(1234.5),
+    );
+    expect(getLocaleSymbols("pl-PL").decimal).toBe(",");
+
+    // Locales whose separators match a registered locale still reuse it.
+    expect(resolveLocale({ locale: "en-GB" })).toBe("en-US");
   });
 
   it("throws typed errors for invalid locale tags", () => {
