@@ -48,7 +48,7 @@ skills/
 Codex should be started from the repository root:
 
 ```sh
-cd /Users/madraka/Desktop/expo-numerator
+cd path/to/expo-numerator
 ```
 
 Codex reads `AGENTS.md` as the root instruction file. Keep these files in the
@@ -90,7 +90,7 @@ node scripts/install-agent-skills.js --target=codex --destination=/tmp/expo-nume
 Claude should be started from the repository root:
 
 ```sh
-cd /Users/madraka/Desktop/expo-numerator
+cd path/to/expo-numerator
 ```
 
 Claude reads `CLAUDE.md` as the root instruction file. Keep these files in the

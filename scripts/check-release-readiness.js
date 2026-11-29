@@ -336,6 +336,32 @@ function checkTarballContents() {
     failures.push("npm pack must not include docs/PHASE_PLAN.md");
   }
 
+  failures.push(...checkPackedTextForLocalPaths(packedFiles));
+
+  return failures;
+}
+
+// Shipped docs and agent guidance must not leak a maintainer's machine paths.
+function checkPackedTextForLocalPaths(packedFiles) {
+  const localPathPattern = /(?:\/Users\/|\/home\/)[A-Za-z0-9._-]+\/|[A-Z]:\\Users\\/;
+  const failures = [];
+
+  for (const file of packedFiles) {
+    if (!/\.(md|json|js|ts|tsx|swift|kt|gradle|podspec)$/.test(file)) {
+      continue;
+    }
+
+    const absolute = path.join(repoRoot, file);
+
+    if (!fs.existsSync(absolute)) {
+      continue;
+    }
+
+    if (localPathPattern.test(fs.readFileSync(absolute, "utf8"))) {
+      failures.push(`npm pack includes a local absolute path in ${file}`);
+    }
+  }
+
   return failures;
 }
 

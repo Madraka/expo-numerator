@@ -27,8 +27,9 @@ release automation.
 ## Claude Setup
 
 Claude Code automatically reads `CLAUDE.md` when started from this repository
-root. For consistent behavior, open Claude in `/Users/madraka/Desktop/expo-numerator`
-and keep this file plus `skills/README.md` in the model context.
+root. For consistent behavior, open Claude in the repository root (the folder
+that contains this file) and keep this file plus `skills/README.md` in the
+model context.
 
 If Claude is started from a subdirectory, manually add:
 
