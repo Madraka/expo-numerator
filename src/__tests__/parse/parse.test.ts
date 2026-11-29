@@ -54,6 +54,18 @@ describe("parseNumber", () => {
       }).value,
     ).toBe("999999999999999.125");
   });
+
+  it("treats a repeated loose separator as grouping, never as the decimal", () => {
+    const loose = (text: string, locale = "en-US") =>
+      parseNumber(text, { locale, mode: "loose" }).value;
+
+    expect(loose("1.234.567")).toBe("1234567");
+    expect(loose("1,234,567", "de-DE")).toBe("1234567");
+    expect(loose("1,00,000", "en-IN")).toBe("100000");
+    expect(loose("1,5")).toBe("1.5");
+    expect(() => loose("1.2.3,4")).toThrow(NumeratorError);
+    expect(() => loose("1.234,5.6")).toThrow(NumeratorError);
+  });
 });
 
 describe("parseMoney", () => {
