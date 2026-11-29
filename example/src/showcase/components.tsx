@@ -63,7 +63,7 @@ export function HomeScaffold(props: { children: React.ReactNode }) {
       testID="expo-numerator-screen-overview"
     >
       <View style={styles.homeHero}>
-        <Text style={styles.kicker}>Expo SDK 57 showcase</Text>
+        <Text style={styles.kicker}>Expo SDK 58 showcase</Text>
         <Text style={styles.homeTitle}>expo-numerator</Text>
         <Text style={styles.homeCaption}>
           A route-based product gallery and test center for numeric values,

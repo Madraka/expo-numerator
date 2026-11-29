@@ -1,6 +1,6 @@
 # expo-numerator Example
 
-This Expo SDK 57 app is the runnable showcase and manual test center for
+This Expo SDK 58 app is the runnable showcase and manual test center for
 `expo-numerator`. It demonstrates the public package APIs through Expo Router
 pages for exact values, money, units, locale data, formatting, parsing, typed
 errors, phone input/OTP contracts, React Native input behavior, Expo
@@ -113,8 +113,9 @@ Use `npm run payment-card:native-e2e:ios` or
 `npm run payment-card:native-e2e:android` to run one platform at a time. The
 runner automatically uses Android Studio's bundled Java when the system Java is
 too old for Maestro. `IOS_UDID` and `ANDROID_SERIAL` can select a specific
-booted virtual device. Hosted EAS Maestro automation is optional and is not a
-release prerequisite.
+booted virtual device. Without a local toolchain, the GitHub Actions
+`Native E2E` workflow runs the same flow on hosted Release builds. Hosted EAS
+Maestro automation is optional and is not a release prerequisite.
 
 For release-quality handoff from the package root, run the broader gates:
 
@@ -127,7 +128,7 @@ npm run hardening
 
 ## Maintenance Notes
 
-- Keep the app on Expo SDK 57 and strict Expo dependency checks.
+- Keep the app on Expo SDK 58 and strict Expo dependency checks.
 - Keep route-level demos focused, interactive, and backed by real package APIs.
 - Add stable `testID` selectors for important showcase scenarios.
 - If an example changes public usage, update the consumer docs in `docs/`.

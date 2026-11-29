@@ -3,7 +3,7 @@ import type { NumberFormatOptions } from "./formatOptions";
 import { compareDecimal } from "../core/decimal/compareDecimal";
 import type { UnitValue } from "../core/value/types";
 import {
-  convertUnitToBestFit,
+  convertUnitToBestFitForDisplay,
   type UnitBestFitOptions,
 } from "../unit/unitMagnitude";
 import type { UnitDisplay } from "../unit/unitMeta";
@@ -45,7 +45,17 @@ export function formatUnitBestFit(
   value: UnitValue,
   options: UnitBestFitFormatOptions = {},
 ): string {
-  return formatUnit(convertUnitToBestFit(value, options), options);
+  // Only standard notation rounds to maximumFractionDigits; compact and
+  // scientific notation apply their own rounding and rollover rules.
+  const displayScale =
+    options.notation === undefined || options.notation === "standard"
+      ? options.maximumFractionDigits
+      : undefined;
+
+  return formatUnit(
+    convertUnitToBestFitForDisplay(value, options, displayScale),
+    options,
+  );
 }
 
 function getUnitDisplayLabel(

@@ -1,12 +1,20 @@
 import React, { forwardRef, useEffect, useMemo, useRef } from "react";
-import type { ComponentType, Ref } from "react";
 import type {
-  TextInput as TextInputInstance,
-  TextInputProps,
-} from "react-native";
+  ComponentRef,
+  ComponentType,
+  ForwardRefExoticComponent,
+  Ref,
+  RefAttributes,
+} from "react";
+import type { TextInput, TextInputProps } from "react-native";
 
 import type { NumberInputOptions, NumberInputState } from "./numberInputTypes";
 import { useNumberInput } from "./useNumberInput";
+
+// `ComponentRef<typeof TextInput>` resolves to `TextInputInstance` on React
+// Native 0.87+ (Strict TypeScript API) and to the class instance on older
+// versions, so the forwarded ref type stays portable across peer versions.
+type TextInputInstance = ComponentRef<typeof TextInput>;
 
 declare const require: (moduleName: string) => unknown;
 
@@ -31,7 +39,9 @@ export type NumberInputProps = Omit<
 
 let cachedTextInput: TextInputComponent | null = null;
 
-export const NumberInput = forwardRef<TextInputInstance, NumberInputProps>(
+export const NumberInput: ForwardRefExoticComponent<
+  NumberInputProps & RefAttributes<TextInputInstance>
+> = forwardRef<TextInputInstance, NumberInputProps>(
   function NumberInput(props, ref) {
     const {
       allowDecimal,

@@ -6,7 +6,7 @@
 [![npm downloads](https://img.shields.io/npm/dm/expo-numerator.svg)](https://www.npmjs.com/package/expo-numerator)
 [![License: MIT](https://img.shields.io/badge/license-MIT-blue.svg)](LICENSE)
 [![TypeScript](https://img.shields.io/badge/TypeScript-ready-3178c6.svg)](docs/API.md)
-[![Expo SDK 57](https://img.shields.io/badge/Expo%20SDK-57-000020.svg)](docs/INTEGRATION.md)
+[![Expo SDK 58](https://img.shields.io/badge/Expo%20SDK-58-000020.svg)](docs/INTEGRATION.md)
 
 Production-grade numeric infrastructure for Expo and React Native.
 

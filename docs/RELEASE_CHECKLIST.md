@@ -48,7 +48,10 @@ npm run payment-card:native-e2e
 
 The platform-specific commands `payment-card:native-e2e:ios` and
 `payment-card:native-e2e:android` may be run separately. A successful native
-build alone does not replace the Maestro behavior gate. The EAS `Payment Card
+build alone does not replace the Maestro behavior gate. The GitHub Actions
+`Native E2E` workflow (`.github/workflows/native-e2e.yml`) runs the same flow on
+GitHub-hosted Android Emulator and iOS Simulator Release builds and is an
+accepted equivalent when no local toolchain is available. The EAS `Payment Card
 Native E2E` workflow remains an optional hosted equivalent when its runner plan
 is available; EAS access is not required for a release.
 
@@ -101,7 +104,7 @@ is available; EAS access is not required for a release.
 - Example app TypeScript and Expo dependency checks must pass through package
   scripts so showcase regressions are caught by the same release gate. The root
   package check intentionally allows the package-level TypeScript-latest policy;
-  the Expo SDK 57 example app check stays strict.
+  the Expo SDK 58 example app check stays strict.
 - Release readiness must pass `npm run release:check`. It verifies package
   metadata, package-lock version sync, required release docs, optional tag
   version matching, and npm tarball contents.
@@ -111,8 +114,8 @@ is available; EAS access is not required for a release.
 - `CI` runs on pull requests and pushes to `main`/`master`. It installs the root
   package with `npm ci`, installs the example app with `npm run example:install`,
   then runs lint, typecheck, Jest, and the full hardening gate.
-- GitHub workflows run on Node.js 22 LTS, satisfying Expo SDK 57 and React
-  Native 0.86's Node.js 22.13+ requirement.
+- GitHub workflows run on Node.js 22 LTS, satisfying Expo SDK 58 and React
+  Native 0.88's Node.js 22.13+ requirement.
 - `Release Candidate` is manually triggered with a `release_tag` input. It runs
   `npm run prepublishOnly`, emits machine-readable value/input/payment-card/
   benchmark reports as artifacts, and performs an npm pack dry-run.
@@ -120,6 +123,11 @@ is available; EAS access is not required for a release.
   Maestro flow against installed release builds on a booted Android Emulator
   and iOS Simulator. `ANDROID_SERIAL` and `IOS_UDID` can select explicit local
   devices.
+- `Native E2E` runs on pull requests that touch native, source, example, or
+  package files, and on manual dispatch. It prebuilds the example app, builds
+  Android and iOS Release variants on `ubuntu-latest` (emulator) and `macos-26`
+  (latest stable Xcode), and runs the shared Maestro flow through
+  `npm run payment-card:native-e2e:<platform>`.
 - `example/.eas/workflows/payment-card-e2e.yml` is an optional hosted version of
   the same gate. It builds Android and iOS in parallel and runs Maestro when the
   Expo account has access to hosted Maestro runners.
@@ -139,8 +147,8 @@ is available; EAS access is not required for a release.
 4. Run `npm run prepublishOnly`.
 5. Run `npm run release:check`.
 6. For payment-card changes, run `npm run payment-card:native-e2e` against
-   locally installed release builds and confirm both platforms pass. The EAS
-   workflow is optional.
+   locally installed release builds, or confirm the GitHub Actions `Native E2E`
+   workflow is green on both platforms. The EAS workflow is optional.
 7. Commit the version and release-note changes.
 8. Create and push the matching tag, for example `git tag v0.1.1 && git push origin v0.1.1`.
 9. Confirm the `Publish` workflow completes and the npm/GitHub release artifacts match.
@@ -161,7 +169,7 @@ npm write tokens, and remove any obsolete `NPM_TOKEN` GitHub Actions secret.
 
 ## Known Non-blocking Warnings
 
-- Expo SDK 57 uses the TypeScript 6.0 compatibility line in both the root
+- Expo SDK 58 uses the TypeScript 6.0 compatibility line in both the root
   package and the example app.
 - Expo dependency checks can occasionally fail with a transient JSON fetch
   error. Re-run the same command; the dependency result must still end as

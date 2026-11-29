@@ -8,7 +8,25 @@
 
 ### 🐛 Bug fixes
 
+- `convertUnitToBestFit` and `formatUnitBestFit` now roll up to the next
+  larger candidate when rounding to `scale` or `maximumFractionDigits` reaches
+  that candidate's threshold, so `999.996 m` at scale 2 reads `1.00 km` instead
+  of `1000.00 m`, and `3575 s` at scale 0 reads `1 h` instead of `60 min`.
+  ([#1](https://github.com/Madraka/expo-numerator/issues/1))
+- Input component refs (`NumberInput`, `MoneyInput`, `PercentInput`,
+  `IntegerInput`, `UnitInput`, `PhoneInput`, `PhoneOtpInput`, `IbanInput`) and
+  `PaymentCardInput` focus/blur now type-check against React Native 0.87+'s
+  Strict TypeScript API by typing forwarded refs as
+  `ComponentRef<typeof TextInput>`, which stays valid for older peers.
+
 ### 💡 Others
+
+- Updated the development and example baseline to Expo SDK 58, React Native
+  0.88.1, and React 19.3. The native module keeps the Expo Modules 1.0 DSL;
+  Expo Modules 2.0 is still beta in SDK 58.
+- Added a GitHub Actions `Native E2E` workflow that builds the example app as
+  Android Emulator and iOS Simulator Release builds and runs the shared
+  payment-card Maestro flow.
 
 ## 0.1.6 - 2026-07-21
 

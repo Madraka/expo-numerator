@@ -40,7 +40,7 @@ details, use `skills/README.md`.
 ## Repository Rules
 
 - Use npm only. Keep `package-lock.json` in sync with `package.json`.
-- Keep the example app aligned with Expo SDK 57 and strict Expo dependency
+- Keep the example app aligned with Expo SDK 58 and strict Expo dependency
   checks. The root package may use the latest TypeScript policy validated by
   `npm run expo:check`.
 - Never route decimal, money, percent, or unit precision through JavaScript
