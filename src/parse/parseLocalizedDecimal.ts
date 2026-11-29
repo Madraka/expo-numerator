@@ -9,8 +9,12 @@ import { validateGrouping } from "../locale/validateGrouping";
 
 type ParseLocalizedDecimalOptions = BaseParseOptions;
 
-const COMPACT_SPACE_PATTERN = /[\s\u00a0\u202f]/g;
+const COMPACT_SPACE_PATTERN = /[\s\u00a0\u202f\u2009]/g;
 const COMMON_SEPARATOR_PATTERN = /[.,]/g;
+const SPACE_LIKE_PATTERN = /^[\s\u00a0\u202f\u2009]$/;
+// Bidi controls that Intl and CLDR insert around signs for RTL locales.
+const BIDI_MARK_PATTERN = /[\u061c\u200e\u200f\u202a-\u202e\u2066-\u2069]/g;
+const MINUS_SIGNS = ["-", "\u2212", "\u2010"];
 
 export function parseLocalizedDecimal(
   text: string,
@@ -22,7 +26,10 @@ export function parseLocalizedDecimal(
 
   const locale = resolveLocale({ locale: options.locale });
   const symbols = getLocaleSymbols(locale);
-  const normalized = normalizeDigits(text).trim();
+  const normalized = normalizeSpaceGrouping(
+    normalizeDigits(text).replace(BIDI_MARK_PATTERN, "").trim(),
+    symbols,
+  );
 
   if (normalized.length === 0) {
     throwParseFailed(text, "Input is empty.");
@@ -33,8 +40,54 @@ export function parseLocalizedDecimal(
   }
 
   return options.mode === "loose"
-    ? parseLooseDecimal(normalized, symbols, text)
+    ? parseLooseDecimal(
+        toLooseText(normalized, symbols),
+        toLooseSymbols(symbols),
+        text,
+      )
     : parseStrictDecimal(normalized, symbols, text);
+}
+
+/**
+ * Locales that group with a space accept any space-like character as the
+ * group separator: platforms and users write ASCII space, NBSP (U+00A0),
+ * narrow NBSP (U+202F) or thin space interchangeably for fr-FR and ru-RU.
+ */
+function normalizeSpaceGrouping(text: string, symbols: LocaleSymbols): string {
+  if (!SPACE_LIKE_PATTERN.test(symbols.group)) {
+    return text;
+  }
+
+  return text.replace(/[ \u00a0\u202f\u2009]/g, symbols.group);
+}
+
+/**
+ * Loose parsing reasons about "." and ","; map non-ASCII locale separators
+ * (Arabic U+066B / U+066C) onto them so loose mode accepts what strict mode
+ * accepts.
+ */
+function toLooseText(text: string, symbols: LocaleSymbols): string {
+  if (toLooseSymbols(symbols) === symbols) {
+    return text;
+  }
+
+  return text.split(symbols.decimal).join(".").split(symbols.group).join(",");
+}
+
+function toLooseSymbols(symbols: LocaleSymbols): LocaleSymbols {
+  const decimal = symbols.decimal;
+  const group = symbols.group;
+
+  if ([".", ","].includes(decimal) && [".", ",", " "].includes(group)) {
+    return symbols;
+  }
+
+  return Object.freeze({
+    ...symbols,
+    decimal: ".",
+    group: ",",
+    grouping: { ...symbols.grouping, separator: "," },
+  });
 }
 
 function parseStrictDecimal(
@@ -142,12 +195,22 @@ function extractSign(
   text: string,
   symbols: LocaleSymbols,
 ): { sign: "" | "-" | "+"; magnitude: string } {
-  if (text.startsWith(symbols.minusSign)) {
-    return { sign: "-", magnitude: text.slice(symbols.minusSign.length) };
+  const localeMinus = symbols.minusSign.replace(BIDI_MARK_PATTERN, "");
+  const minus = [localeMinus, ...MINUS_SIGNS].find(
+    (candidate) => candidate.length > 0 && text.startsWith(candidate),
+  );
+
+  if (minus !== undefined) {
+    return { sign: "-", magnitude: text.slice(minus.length) };
   }
 
-  if (text.startsWith(symbols.plusSign)) {
-    return { sign: "+", magnitude: text.slice(symbols.plusSign.length) };
+  const localePlus = symbols.plusSign.replace(BIDI_MARK_PATTERN, "");
+  const plus = [localePlus, "+"].find(
+    (candidate) => candidate.length > 0 && text.startsWith(candidate),
+  );
+
+  if (plus !== undefined) {
+    return { sign: "+", magnitude: text.slice(plus.length) };
   }
 
   return { sign: "", magnitude: text };

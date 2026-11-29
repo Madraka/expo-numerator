@@ -105,6 +105,7 @@ type IntlSeparators = {
   readonly secondary?: number;
   readonly currencyPattern?: AffixPattern;
   readonly percentPattern?: AffixPattern;
+  readonly minimumGroupingDigits: number;
 };
 
 const SPACE_LIKE = /[\s\u00a0\u202f]/g;
@@ -171,6 +172,11 @@ function getIntlSeparators(locale: string): IntlSeparators | null {
         "percentSign",
         null,
       ),
+      minimumGroupingDigits: new Intl.NumberFormat(locale)
+        .formatToParts(Number(`1${"0".repeat(primary)}`))
+        .some((part) => part.type === "group")
+        ? 1
+        : 2,
     };
   } catch {
     return null;
@@ -267,6 +273,7 @@ function deriveLocaleSymbols(
     ),
     // Compact words are language-specific; do not borrow another language's.
     compactPatterns: sameLanguage ? base.compactPatterns : undefined,
+    minimumGroupingDigits: separators.minimumGroupingDigits,
   });
 }
 

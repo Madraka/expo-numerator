@@ -3,6 +3,8 @@ import { formatDecimalString } from "./formatDecimalString";
 import type { NumberFormatOptions, NumberNotation } from "./formatOptions";
 import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
 import type { DecimalInput } from "../core/value/types";
+import { toNumberingSystemDigits } from "../locale/digitMaps";
+import { getLocaleSymbols } from "../locale/resolveLocale";
 import { roundDecimal } from "../rounding/roundDecimal";
 
 type ScientificParts = {
@@ -31,7 +33,12 @@ export function formatScientificDecimal(
     useGrouping: false,
   });
 
-  return `${coefficient}E${parts.exponent}`;
+  return `${coefficient}E${toNumberingSystemDigits(
+    String(parts.exponent),
+    options.numberingSystem ??
+      getLocaleSymbols({ locale: options.locale }).numberingSystem ??
+      "latn",
+  )}`;
 }
 
 function toScientificParts(

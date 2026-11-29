@@ -9,6 +9,7 @@ import {
   NumeratorError,
   percent,
   unit,
+  parsePercent,
 } from "../../index";
 
 describe("formatNumber", () => {
@@ -31,13 +32,31 @@ describe("formatNumber", () => {
     ["de-DE", "1.234.567,89"],
     ["fr-FR", `1\u202f234\u202f567,89`],
     ["ru-RU", `1\u00a0234\u00a0567,89`],
-    ["ar-EG", "1٬234٬567٫89"],
-    ["fa-IR", "1٬234٬567٫89"],
+    ["ar-EG", "١٬٢٣٤٬٥٦٧٫٨٩"],
+    ["fa-IR", "۱٬۲۳۴٬۵۶۷٫۸۹"],
     ["hi-IN", "12,34,567.89"],
     ["ja-JP", "1,234,567.89"],
     ["zh-CN", "1,234,567.89"],
   ])("formats CLDR-lite locale %s deterministically", (locale, expected) => {
     expect(formatNumber(decimal("1234567.89"), { locale })).toBe(expected);
+  });
+
+  it("uses the locale's native digits like Intl, with a Latin opt-out", () => {
+    for (const locale of ["ar-EG", "fa-IR"]) {
+      expect(formatNumber("1234.5", { locale })).toBe(
+        new Intl.NumberFormat(locale).format(1234.5),
+      );
+      expect(formatNumber("1234567", { locale, notation: "compact" })).toBe(
+        new Intl.NumberFormat(locale, { notation: "compact" }).format(1234567),
+      );
+    }
+
+    expect(
+      formatNumber("1234.5", { locale: "ar-EG", numberingSystem: "latn" }),
+    ).toBe("1٬234٫5");
+    expect(
+      formatNumber("1234.5", { locale: "en-US", numberingSystem: "arab" }),
+    ).toBe("١,٢٣٤.٥");
   });
 
   it("rounds and pads fraction digits without using JavaScript number conversion", () => {
@@ -164,6 +183,46 @@ describe("formatNumber", () => {
     ).toBe("1.25Cr");
   });
 
+  it("applies the locale's minimum grouping digits for automatic grouping", () => {
+    for (const locale of ["es-ES", "it-IT", "de-DE", "en-US"]) {
+      expect(formatNumber("1234", { locale })).toBe(
+        new Intl.NumberFormat(locale).format(1234),
+      );
+    }
+
+    expect(formatNumber("12345", { locale: "es-ES" })).toBe("12.345");
+    expect(
+      formatNumber("1234", { locale: "es-ES", useGrouping: "always" }),
+    ).toBe("1.234");
+  });
+
+  it("rejects minimumFractionDigits above maximumFractionDigits", () => {
+    expect(() =>
+      formatNumber("1.25", {
+        maximumFractionDigits: 1,
+        minimumFractionDigits: 3,
+      }),
+    ).toThrow("VALUE_OUT_OF_RANGE");
+  });
+
+  it("rolls compact values below the first threshold over after rounding", () => {
+    const compact = (value: string, options = {}, locale = "en-US") =>
+      formatNumber(value, { locale, notation: "compact", ...options });
+
+    expect(compact("999.96", { maximumFractionDigits: 0 })).toBe("1K");
+    expect(compact("999.96")).toBe("1K");
+    expect(compact("-999.96")).toBe("-1K");
+    expect(compact("999999.6", { maximumFractionDigits: 0 }, "de-DE")).toBe(
+      new Intl.NumberFormat("de-DE", {
+        maximumFractionDigits: 0,
+        notation: "compact",
+      }).format(999999.6),
+    );
+    expect(compact("12.345")).toBe("12");
+    expect(compact("1.2345")).toBe("1.2");
+    expect(compact("999")).toBe("999");
+  });
+
   it("rolls compact output over after rounding", () => {
     expect(
       formatNumber(decimal("999950"), {
@@ -233,6 +292,30 @@ describe("formatNumber", () => {
 });
 
 describe("formatMoney", () => {
+  it("applies signDisplay to the rounded amount like Intl", () => {
+    const usd = (amount: string, options = {}) =>
+      formatMoney(money(amount, "USD"), { locale: "en-US", ...options });
+
+    expect(usd("-0.004", { signDisplay: "negative" })).toBe("$0.00");
+    expect(usd("-0.004", { currencySign: "accounting" })).toBe("$0.00");
+    expect(usd("5", { signDisplay: "always" })).toBe("+$5.00");
+    expect(usd("-5", { signDisplay: "never" })).toBe("$5.00");
+    expect(usd("-5")).toBe("-$5.00");
+    expect(usd("5", { minimumFractionDigits: 3 })).toBe("$5.000");
+    expect(
+      formatMoney(money("-5", "EUR"), {
+        currencyDisplay: "code",
+        locale: "de-DE",
+      }),
+    ).toBe(
+      new Intl.NumberFormat("de-DE", {
+        currency: "EUR",
+        currencyDisplay: "code",
+        style: "currency",
+      }).format(-5),
+    );
+  });
+
   it("formats money with currency minor units", () => {
     expect(formatMoney(money("1234567.89", "TRY"), { locale: "tr-TR" })).toBe(
       "₺1.234.567,89",
@@ -293,6 +376,18 @@ describe("formatMoney", () => {
 });
 
 describe("formatPercent", () => {
+  it("puts the sign outside the percent affix and parses it back", () => {
+    const text = formatPercent(percent("-0.256"), { locale: "tr-TR" });
+
+    expect(text).toBe(
+      new Intl.NumberFormat("tr-TR", {
+        maximumFractionDigits: 1,
+        style: "percent",
+      }).format(-0.256),
+    );
+    expect(parsePercent(text, { locale: "tr-TR" }).value).toBe("-0.256");
+  });
+
   it("formats percent values as value multiplied by 100", () => {
     expect(
       formatPercent(percent("0.125"), {
@@ -322,7 +417,7 @@ describe("formatPercent", () => {
         locale: "ar-EG",
         maximumFractionDigits: 1,
       }),
-    ).toBe("12٫5٪؜");
+    ).toBe("١٢٫٥٪؜");
   });
 });
 

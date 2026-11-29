@@ -1,3 +1,4 @@
+import type { NumberingSystem } from "../locale/digitMaps";
 import type { RoundingMode } from "../rounding/roundingModes";
 import type { UnitDisplay } from "../unit/unitMeta";
 
@@ -13,6 +14,11 @@ export type BaseFormatOptions = {
   roundingMode?: RoundingMode;
   trailingZeroDisplay?: "auto" | "stripIfInteger";
   signDisplay?: "auto" | "never" | "always" | "exceptZero" | "negative";
+  /**
+   * Digits used in the output. Defaults to the locale's CLDR numbering system
+   * (Arabic-Indic for ar-EG, Extended Arabic-Indic for fa-IR, Latin elsewhere).
+   */
+  numberingSystem?: NumberingSystem;
 };
 
 export type NumberFormatOptions = BaseFormatOptions & {

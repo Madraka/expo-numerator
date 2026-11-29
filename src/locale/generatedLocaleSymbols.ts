@@ -75,6 +75,7 @@ export const generatedLocaleSymbols: Record<string, LocaleSymbols> = Object.free
     currencyPattern: Object.freeze({ prefix: "", suffix: " {currency}" }),
     grouping: Object.freeze({ primary: 3, separator: "." }),
     compactPatterns: Object.freeze({ short: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: " mil" } }, { thresholdPower: 6, divisorPower: 6, other: { suffix: " M" } }, { thresholdPower: 10, divisorPower: 9, other: { suffix: " mil M" } }, { thresholdPower: 12, divisorPower: 12, other: { suffix: " B" } }], long: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: " mil" } }, { thresholdPower: 6, divisorPower: 6, one: { suffix: " millón" }, other: { suffix: " millones" } }, { thresholdPower: 7, divisorPower: 6, other: { suffix: " millones" } }, { thresholdPower: 9, divisorPower: 9, other: { suffix: " mil millones" } }, { thresholdPower: 12, divisorPower: 12, one: { suffix: " billón" }, other: { suffix: " billones" } }, { thresholdPower: 13, divisorPower: 12, other: { suffix: " billones" } }] }),
+    minimumGroupingDigits: 2,
   }),
   "it-IT": Object.freeze({
     locale: "it-IT",
@@ -87,6 +88,7 @@ export const generatedLocaleSymbols: Record<string, LocaleSymbols> = Object.free
     currencyPattern: Object.freeze({ prefix: "", suffix: " {currency}" }),
     grouping: Object.freeze({ primary: 3, separator: "." }),
     compactPatterns: Object.freeze({ short: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: "K" } }, { thresholdPower: 6, divisorPower: 6, other: { suffix: " Mln" } }, { thresholdPower: 9, divisorPower: 9, other: { suffix: " Mld" } }, { thresholdPower: 12, divisorPower: 12, other: { suffix: " Bln" } }], long: [{ thresholdPower: 4, divisorPower: 3, other: { suffix: " mila" } }, { thresholdPower: 6, divisorPower: 6, one: { suffix: " milione" }, other: { suffix: " milioni" } }, { thresholdPower: 7, divisorPower: 6, other: { suffix: " milioni" } }, { thresholdPower: 9, divisorPower: 9, one: { suffix: " miliardo" }, other: { suffix: " miliardi" } }, { thresholdPower: 10, divisorPower: 9, other: { suffix: " miliardi" } }, { thresholdPower: 12, divisorPower: 12, one: { suffix: " mille miliardi" }, other: { suffix: " mila miliardi" } }, { thresholdPower: 13, divisorPower: 12, other: { suffix: " mila miliardi" } }] }),
+    minimumGroupingDigits: 2,
   }),
   "pt-BR": Object.freeze({
     locale: "pt-BR",
@@ -134,7 +136,8 @@ export const generatedLocaleSymbols: Record<string, LocaleSymbols> = Object.free
     percentPattern: Object.freeze({ prefix: "", suffix: "٪؜" }),
     currencyPattern: Object.freeze({ prefix: "‏", suffix: " {currency}" }),
     grouping: Object.freeze({ primary: 3, separator: "٬" }),
-    compactPatterns: Object.freeze({ short: [], long: [] }),
+    compactPatterns: Object.freeze({ short: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: " ألف" } }, { thresholdPower: 6, divisorPower: 6, other: { suffix: " مليون" } }, { thresholdPower: 9, divisorPower: 9, other: { suffix: " مليار" } }, { thresholdPower: 12, divisorPower: 12, other: { suffix: " ترليون" } }], long: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: " ألف" } }, { thresholdPower: 6, divisorPower: 6, other: { suffix: " مليون" } }, { thresholdPower: 7, divisorPower: 6, one: { suffix: " ملايين" }, other: { suffix: " مليون" } }, { thresholdPower: 8, divisorPower: 6, other: { suffix: " مليون" } }, { thresholdPower: 9, divisorPower: 9, other: { suffix: " مليار" } }, { thresholdPower: 12, divisorPower: 12, other: { suffix: " ترليون" } }] }),
+    numberingSystem: "arab",
   }),
   "fa-IR": Object.freeze({
     locale: "fa-IR",
@@ -146,7 +149,8 @@ export const generatedLocaleSymbols: Record<string, LocaleSymbols> = Object.free
     percentPattern: Object.freeze({ prefix: "", suffix: "٪" }),
     currencyPattern: Object.freeze({ prefix: "‎{currency}", suffix: "" }),
     grouping: Object.freeze({ primary: 3, separator: "٬" }),
-    compactPatterns: Object.freeze({ short: [], long: [] }),
+    compactPatterns: Object.freeze({ short: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: " هزار" } }, { thresholdPower: 6, divisorPower: 6, other: { suffix: " میلیون" } }, { thresholdPower: 9, divisorPower: 9, other: { suffix: " میلیارد" } }, { thresholdPower: 12, divisorPower: 12, other: { suffix: " تریلیون" } }], long: [{ thresholdPower: 3, divisorPower: 3, other: { suffix: " هزار" } }, { thresholdPower: 6, divisorPower: 6, other: { suffix: " میلیون" } }, { thresholdPower: 9, divisorPower: 9, other: { suffix: " میلیارد" } }, { thresholdPower: 12, divisorPower: 12, other: { suffix: " هزارمیلیارد" } }] }),
+    numberingSystem: "arabext",
   }),
   "hi-IN": Object.freeze({
     locale: "hi-IN",

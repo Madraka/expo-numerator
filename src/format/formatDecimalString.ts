@@ -3,6 +3,7 @@ import type { BaseFormatOptions } from "./formatOptions";
 import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { DecimalInput } from "../core/value/types";
+import { toNumberingSystemDigits } from "../locale/digitMaps";
 import { getLocaleSymbols } from "../locale/resolveLocale";
 import { roundDecimal } from "../rounding/roundDecimal";
 
@@ -28,7 +29,11 @@ export function formatDecimalString(
   const visibleFraction = shouldStripFraction(fraction, options)
     ? ""
     : fraction;
-  const integer = shouldUseGrouping(rawInteger, options.useGrouping)
+  const integer = shouldUseGrouping(
+    rawInteger,
+    options.useGrouping,
+    symbols.grouping.primary + (symbols.minimumGroupingDigits ?? 1),
+  )
     ? applyGrouping(rawInteger, symbols.grouping)
     : rawInteger;
   const formattedMagnitude =
@@ -36,7 +41,10 @@ export function formatDecimalString(
       ? `${integer}${symbols.decimal}${visibleFraction}`
       : integer;
 
-  return `${getSignPrefix(rounded.sign, options.signDisplay, symbols)}${formattedMagnitude}`;
+  return `${getSignPrefix(rounded.sign, options.signDisplay, symbols)}${toNumberingSystemDigits(
+    formattedMagnitude,
+    options.numberingSystem ?? symbols.numberingSystem ?? "latn",
+  )}`;
 }
 
 function getTargetScale(
@@ -45,6 +53,22 @@ function getTargetScale(
 ): number | null {
   if (options.maximumFractionDigits !== undefined) {
     assertFractionDigits(options.maximumFractionDigits);
+
+    if (options.minimumFractionDigits !== undefined) {
+      assertFractionDigits(options.minimumFractionDigits);
+
+      // Like Intl.NumberFormat: padding past the rounding scale would show
+      // digits that were never computed ("1.25" -> "1.300").
+      if (options.minimumFractionDigits > options.maximumFractionDigits) {
+        throw new NumeratorError("VALUE_OUT_OF_RANGE", {
+          maximumFractionDigits: options.maximumFractionDigits,
+          minimumFractionDigits: options.minimumFractionDigits,
+          reason:
+            "minimumFractionDigits must not exceed maximumFractionDigits.",
+        });
+      }
+    }
+
     return options.maximumFractionDigits;
   }
 
@@ -67,6 +91,7 @@ function assertFractionDigits(value: number): void {
 function shouldUseGrouping(
   integer: string,
   useGrouping: BaseFormatOptions["useGrouping"],
+  autoMinimumLength: number,
 ): boolean {
   if (useGrouping === false) {
     return false;
@@ -74,6 +99,12 @@ function shouldUseGrouping(
 
   if (useGrouping === "min2") {
     return integer.length > 4;
+  }
+
+  // "auto" (the default) follows the locale's minimum grouping digits;
+  // true and "always" always group.
+  if (useGrouping === undefined || useGrouping === "auto") {
+    return integer.length >= autoMinimumLength;
   }
 
   return true;
@@ -90,7 +121,7 @@ function shouldStripFraction(
   );
 }
 
-function getSignPrefix(
+export function getSignPrefix(
   sign: -1 | 0 | 1,
   signDisplay: BaseFormatOptions["signDisplay"],
   symbols: ReturnType<typeof getLocaleSymbols>,

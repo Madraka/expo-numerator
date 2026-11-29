@@ -722,6 +722,8 @@ function formatEditableTextFromDecimal(
 ): string {
   return formatNumber(value, {
     ...getModeFormatOptions(options),
+    // Editable text stays in ASCII digits so caret and sanitize logic hold.
+    numberingSystem: "latn",
     useGrouping: keepUngrouped
       ? (options.useGrouping ?? false)
       : options.useGrouping,

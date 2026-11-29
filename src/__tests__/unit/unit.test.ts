@@ -433,11 +433,74 @@ describe("unit registry and measurement domain", () => {
     ).toMatchObject({ unit: "kilometer", value: "1000.00" });
   });
 
+  it("chooses long unit plurals from the displayed number", () => {
+    const long = (value: string, unitCode: string, options = {}) =>
+      formatUnit(unit(value, unitCode), { unitDisplay: "long", ...options });
+
+    expect(long("0.999", "kilogram", { maximumFractionDigits: 0 })).toBe(
+      "1 kilogram",
+    );
+    expect(long("1", "kilogram", { minimumFractionDigits: 2 })).toBe(
+      "1.00 kilograms",
+    );
+    expect(long("1", "kilogram")).toBe("1 kilogram");
+    expect(long("2", "kilogram")).toBe("2 kilograms");
+    expect(
+      formatUnitBestFit(unit("999.5", "meter"), {
+        maximumFractionDigits: 0,
+        unitDisplay: "long",
+      }),
+    ).toBe("1 kilometer");
+  });
+
+  it("converts exactly without an explicit scale and keeps rational factors exact", () => {
+    const convert = (value: string, from: string, to: string, options = {}) =>
+      convertUnit(unit(value, from), to, options).value;
+
+    expect(convert("1", "nanometer", "meter")).toBe("0.000000001");
+    expect(convert("1", "milligram", "tonne")).toBe("0.000000001");
+    expect(convert("1", "kilometer", "meter")).toBe("1000");
+    expect(convert("100", "fahrenheit", "celsius")).toBe("37.777778");
+    expect(
+      convert("1.8", "kilometer-per-hour", "meter-per-second", {
+        roundingMode: "halfEven",
+        scale: 0,
+      }),
+    ).toBe("0");
+    expect(
+      convert("180", "degree", "turn", { roundingMode: "halfEven", scale: 0 }),
+    ).toBe("0");
+    expect(
+      convert("36", "kilometer-per-hour", "meter-per-second", { scale: 25 }),
+    ).toBe(`10.${"0".repeat(25)}`);
+    expect(formatUnitBestFit(unit("999.6", "meter"))).toBe("999.6 m");
+  });
+
+  it("reads the region and -u-ms- keyword from locale extensions", () => {
+    expect(getUnitSystemForLocale("en-US-u-nu-latn")).toBe("us");
+    expect(getUnitSystemForLocale("en-GB-u-ca-gregory")).toBe("uk");
+    expect(getUnitSystemForLocale("de-DE-u-ms-ussystem")).toBe("us");
+    expect(getUnitSystemForLocale("en-US-u-ms-metric")).toBe("metric");
+  });
+
+  it("matches short unit symbols case-sensitively", () => {
+    expect(parseUnit("5 MHz").unit).toBe("megahertz");
+    expect(() => parseUnit("5 mHz")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 mA").unit).toBe("milliampere");
+    expect(() => parseUnit("5 MA")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 GB").unit).toBe("gigabyte");
+    expect(() => parseUnit("5 Gb")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 kB").unit).toBe("kilobyte");
+    expect(() => parseUnit("5 b")).toThrow("INVALID_UNIT");
+    expect(parseUnit("5 Meters").unit).toBe("meter");
+    expect(unit("1", "METER").unit).toBe("meter");
+  });
+
   it("protects built-in units and aliases from silent overwrite", () => {
     const labels = {
-      short: "mb",
-      narrow: "mb",
-      long: { one: "mb", other: "mb" },
+      short: "MB",
+      narrow: "MB",
+      long: { one: "MB", other: "MB" },
     };
 
     expect(() =>

@@ -95,6 +95,12 @@ export function getUnitSystemForLocale(locale?: string): UnitSystem {
     return "metric";
   }
 
+  const keyword = getMeasurementSystemKeyword(locale);
+
+  if (keyword !== null) {
+    return keyword;
+  }
+
   const region = getLocaleRegion(locale);
   return region ? (unitSystemByRegion[region] ?? "metric") : "metric";
 }
@@ -146,10 +152,26 @@ export function convertUnitForLocale(
 
 function getLocaleRegion(locale: string): string | null {
   const normalized = locale.replace(/_/g, "-");
-  const parts = normalized.split("-");
 
-  for (let index = parts.length - 1; index >= 1; index -= 1) {
-    const part = parts[index]!;
+  try {
+    const region = new Intl.Locale(normalized).maximize().region;
+
+    if (region !== undefined) {
+      return region.toUpperCase();
+    }
+  } catch {
+    // Fall back to subtag scanning below.
+  }
+
+  const parts = normalized.split("-");
+  // Stop at extension singletons so "-u-nu-latn" is never read as a region.
+  const singleton = parts.findIndex(
+    (part, index) => index > 0 && part.length === 1,
+  );
+  const subtags = singleton === -1 ? parts : parts.slice(0, singleton);
+
+  for (let index = subtags.length - 1; index >= 1; index -= 1) {
+    const part = subtags[index]!;
 
     if (/^[A-Za-z]{2}$/.test(part) || /^\d{3}$/.test(part)) {
       return part.toUpperCase();
@@ -157,4 +179,22 @@ function getLocaleRegion(locale: string): string | null {
   }
 
   return null;
+}
+
+/** Unicode `-u-ms-` measurement-system keyword, when present. */
+function getMeasurementSystemKeyword(
+  locale: string,
+): "metric" | "us" | "uk" | null {
+  const match = /-u(?:-[a-z0-9]{2,8})*?-ms-(metric|ussystem|uksystem)\b/i.exec(
+    locale.replace(/_/g, "-"),
+  );
+  const value = match?.[1]?.toLowerCase();
+
+  return value === "metric"
+    ? "metric"
+    : value === "ussystem"
+      ? "us"
+      : value === "uksystem"
+        ? "uk"
+        : null;
 }
