@@ -34,6 +34,32 @@ under `docs/private/` or another ignored local path.
 - Domain subpath exports and package smoke checks for CJS, ESM, declarations,
   and React Native source conditions.
 
+## Planned Milestones
+
+Work is tracked as GitHub issues grouped by milestone. Each issue carries a
+`priority:` and `area:` label.
+
+- [v0.1.7 — data-integrity & security fixes](https://github.com/Madraka/expo-numerator/milestone/1):
+  patch release for inputs and parsers that can silently change values
+  (blur/paste grouping, `defaultValue`, controlled round-trips), phone region
+  and type resolution for shared calling codes, locale fallback and
+  `parseMoney` strictness, the ESM `require()` crash, tarball contents, and
+  payment-card and publish-workflow hardening.
+- [v0.2.0 — correctness hardening](https://github.com/Madraka/expo-numerator/milestone/2):
+  decimal and money contracts (result length, zero scale, rounding-mode and
+  input validation, ISO 4217 coverage), format/parse/unit semantics (compact
+  rollover, plurals, `signDisplay`, strict parse variants, Arabic/Persian
+  localization, unit symbol case), phone dialing prefixes and extensions,
+  provider and input edge cases, truthful peer ranges, and phone metadata bundle
+  cost.
+- [v0.3.0 — infrastructure & DX](https://github.com/Madraka/expo-numerator/milestone/3):
+  component and round-trip property test suites, full libphonenumber parity,
+  CI and repository health, documentation and TypeDoc, dependency and tooling
+  upgrades, and an Expo Modules 2.0 evaluation.
+
+Security-sensitive findings are fixed before they are described publicly; see
+the changelog of the release that ships the fix.
+
 ## Public Development Themes
 
 - Broader locale coverage through the CLDR-lite generator.
