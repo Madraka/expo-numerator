@@ -7,7 +7,10 @@ import {
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { UnitValue } from "../core/value/types";
 import { unit } from "../core/value/unit";
-import type { RoundingMode } from "../rounding/roundingModes";
+import {
+  resolveRoundingMode,
+  type RoundingMode,
+} from "../rounding/roundingModes";
 
 export type UnitConversionOptions = {
   scale?: number;
@@ -57,7 +60,7 @@ export function convertUnit(
     targetMeta.conversionFactorToBase,
     targetMeta.conversionOffsetToBase ?? "0",
     {
-      roundingMode: options.roundingMode ?? "halfExpand",
+      roundingMode: resolveRoundingMode(options.roundingMode),
       scale: options.scale ?? 6,
     },
   );

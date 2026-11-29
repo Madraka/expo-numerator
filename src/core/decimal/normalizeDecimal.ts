@@ -14,12 +14,27 @@ export type DecimalNormalizationOptions = {
  */
 export const MAX_COMPUTED_DECIMAL_LENGTH = 10_000;
 
+/** Decimal values created by this module; everything else is re-validated. */
+const trustedDecimalValues = new WeakSet<object>();
+
 export function normalizeDecimal(
   input: DecimalInput,
   options: DecimalNormalizationOptions = {},
 ): DecimalValue {
   if (isDecimalValue(input)) {
-    return input;
+    if (trustedDecimalValues.has(input)) {
+      return input;
+    }
+
+    // Values restored from JSON, storage or the network are plain objects
+    // whose sign/scale may not match `value`; rebuild them from `value`.
+    if (typeof input.value !== "string") {
+      throw new NumeratorError("INVALID_DECIMAL", {
+        reason: "DecimalValue.value must be a decimal string.",
+      });
+    }
+
+    return normalizeDecimal(input.value, options);
   }
 
   const raw = coerceDecimalInput(input);
@@ -47,7 +62,7 @@ export function normalizeDecimal(
   if (isZero) {
     // Zero keeps its scale ("0.00" at scale 2) so fixed-scale output has the
     // same width for zero as for every other value.
-    return Object.freeze({
+    return trust({
       kind: "decimal",
       value: fraction.length > 0 ? `0.${"0".repeat(fraction.length)}` : "0",
       scale: fraction.length > 0 ? fraction.length : undefined,
@@ -58,12 +73,18 @@ export function normalizeDecimal(
   const magnitude = fraction.length > 0 ? `${integer}.${fraction}` : integer;
   const value = signToken === "-" ? `-${magnitude}` : magnitude;
 
-  return Object.freeze({
+  return trust({
     kind: "decimal",
     value,
     scale: fraction.length > 0 ? fraction.length : undefined,
     sign: signToken === "-" ? -1 : 1,
   });
+}
+
+function trust(value: DecimalValue): DecimalValue {
+  const frozen = Object.freeze(value);
+  trustedDecimalValues.add(frozen);
+  return frozen;
 }
 
 /**
@@ -91,7 +112,11 @@ function getMaxInputLength(value: number | undefined): number {
   return value;
 }
 
-function coerceDecimalInput(input: string | number): string {
+function coerceDecimalInput(input: unknown): string {
+  if (typeof input === "bigint") {
+    return input.toString();
+  }
+
   if (typeof input === "number") {
     if (!Number.isSafeInteger(input)) {
       throw new NumeratorError("INVALID_DECIMAL", {
@@ -102,6 +127,14 @@ function coerceDecimalInput(input: string | number): string {
     }
 
     return String(input);
+  }
+
+  if (typeof input !== "string") {
+    throw new NumeratorError("INVALID_DECIMAL", {
+      value: input === null ? null : typeof input,
+      reason:
+        "Decimal input must be a string, a safe integer, a bigint or a DecimalValue.",
+    });
   }
 
   const trimmed = input.trim();

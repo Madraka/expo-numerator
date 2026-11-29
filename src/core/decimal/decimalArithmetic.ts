@@ -1,5 +1,8 @@
 import { normalizeComputedDecimal, normalizeDecimal } from "./normalizeDecimal";
-import type { RoundingMode } from "../../rounding/roundingModes";
+import {
+  resolveRoundingMode,
+  type RoundingMode,
+} from "../../rounding/roundingModes";
 import { NumeratorError } from "../errors/NumeratorError";
 import type { DecimalInput, DecimalValue } from "../value/types";
 
@@ -55,6 +58,7 @@ export function divideDecimal(
   options: DivideDecimalOptions,
 ): DecimalValue {
   const scale = assertScale(options.scale);
+  const roundingMode = resolveRoundingMode(options.roundingMode);
   const leftScaled = toScaledDecimal(left);
   const rightScaled = toScaledDecimal(right);
 
@@ -85,7 +89,7 @@ export function divideDecimal(
     remainder,
     denominator,
     sign,
-    options.roundingMode ?? "halfExpand",
+    roundingMode,
   )
     ? quotient + 1n
     : quotient;

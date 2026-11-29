@@ -1,7 +1,7 @@
 import type { CurrencyCode } from "../../money/currencyMeta";
 import type { UnitDimension } from "../../unit/unitMeta";
 
-export type DecimalInput = string | number | DecimalValue;
+export type DecimalInput = string | number | bigint | DecimalValue;
 
 export type NumericValue = DecimalValue | MoneyValue | PercentValue | UnitValue;
 
