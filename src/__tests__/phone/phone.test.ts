@@ -187,10 +187,40 @@ describe("phone domain", () => {
       options,
     );
 
-    expect(fourthSignificantDigit.text).toBe("501 2");
-    expect(fourthSignificantDigit.selection).toEqual({ start: 5, end: 5 });
-    expect(groupedPrefix.text).toBe("501 234");
-    expect(groupedPrefix.selection).toEqual({ start: 7, end: 7 });
+    // The typed trunk prefix stays visible while the number is partial.
+    expect(fourthSignificantDigit.text).toBe("0501 2");
+    expect(fourthSignificantDigit.selection).toEqual({ start: 6, end: 6 });
+    expect(groupedPrefix.text).toBe("0501 234");
+    expect(groupedPrefix.selection).toEqual({ start: 8, end: 8 });
+  });
+
+  it("keeps Italian leading zeros and RU/KZ trunk prefixes while typing", () => {
+    const cases = [
+      ["IT", "0669812345", "+390669812345"],
+      ["RU", "84951234567", "+74951234567"],
+      ["KZ", "87012345678", "+77012345678"],
+      ["DE", "030123456", "+4930123456"],
+    ] as const;
+
+    for (const [country, digits, expected] of cases) {
+      const options = { country };
+      let state = createPhoneInputState(options);
+      let typed = "";
+
+      for (const digit of digits) {
+        typed += digit;
+        state = applyPhoneInputNativeTextChange(
+          state,
+          `${state.text}${digit}`,
+          options,
+        );
+        // Every typed digit stays visible: no dropped leading 0 or 8.
+        expect(state.text.replace(/\D/g, "")).toBe(typed);
+      }
+
+      expect(state.value?.e164).toBe(expected);
+      expect(state.text.replace(/\D/g, "")).toBe(digits);
+    }
   });
 
   it("keeps digit-index caret stable across regional as-you-type patterns", () => {
