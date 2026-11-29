@@ -244,8 +244,10 @@ function OtpEntry() {
 Phone values use E.164 as the canonical storage format. Calling-code and
 territory metadata is generated from the ITU E.164-backed libphonenumber
 metadata snapshot checked by `npm run phone:metadata`. The public
-`metadataProfile` option accepts `"lite"`, `"mobile"`, or `"max"`; runtime stays
-JS-only, while oracle packages are dev/test-only. Formatting follows the selected
+`metadataProfile` option accepts `"lite"`, `"mobile"`, or `"max"` and is
+reported by `getPhoneMetadataInfo`; today all profiles use the same full table,
+so the option does not change bundle size. Runtime stays JS-only, while oracle
+packages are dev/test-only. Formatting follows the selected
 phone region rather than the display locale; locale is used for country picker
 labels. Default validation is mobile-first for sign-up and OTP flows, and
 `validationMode: "possible"` is available for tolerant draft parsing.

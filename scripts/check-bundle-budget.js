@@ -2,6 +2,7 @@
 
 const fs = require("node:fs");
 const path = require("node:path");
+const zlib = require("node:zlib");
 
 const repoRoot = path.resolve(__dirname, "..");
 const buildRoot = path.join(repoRoot, "build");
@@ -57,6 +58,66 @@ const budgets = [
   },
 ];
 
+// Gzip size of everything an ESM entry pulls in through static relative
+// imports. Per-file budgets cannot see an entry starting to import a large
+// domain (for example /money accidentally reaching the phone table).
+const entryGraphBudgets = [
+  { entry: "index.mjs", maxGzipBytes: 132_000 },
+  { entry: "core/index.mjs", maxGzipBytes: 14_000 },
+  { entry: "rounding/index.mjs", maxGzipBytes: 3_000 },
+  { entry: "money/index.mjs", maxGzipBytes: 8_500 },
+  { entry: "locale/index.mjs", maxGzipBytes: 5_500 },
+  { entry: "format/index.mjs", maxGzipBytes: 25_500 },
+  { entry: "parse/index.mjs", maxGzipBytes: 21_000 },
+  { entry: "unit/index.mjs", maxGzipBytes: 12_500 },
+  { entry: "phone/index.mjs", maxGzipBytes: 74_000 },
+  { entry: "input/index.mjs", maxGzipBytes: 30_000 },
+  { entry: "payment-card/index.mjs", maxGzipBytes: 9_800 },
+  { entry: "iban/index.mjs", maxGzipBytes: 8_200 },
+  { entry: "expo/index.mjs", maxGzipBytes: 111_000 },
+];
+
+function getEntryGraphFiles(entry) {
+  const esmRoot = path.join(buildRoot, "esm");
+  const seen = new Set();
+  const pending = [path.join(esmRoot, entry)];
+
+  while (pending.length > 0) {
+    const filePath = pending.pop();
+
+    if (seen.has(filePath) || !fs.existsSync(filePath)) {
+      continue;
+    }
+
+    seen.add(filePath);
+
+    const source = fs.readFileSync(filePath, "utf8");
+
+    for (const match of source.matchAll(
+      /(?:import|export)\s[^"']*?from\s*["'](\.[^"']+)["']|import\s*["'](\.[^"']+)["']/g
+    )) {
+      pending.push(path.resolve(path.dirname(filePath), match[1] ?? match[2]));
+    }
+  }
+
+  return [...seen];
+}
+
+function checkEntryGraphBudgets() {
+  return entryGraphBudgets.flatMap((budget) => {
+    const files = getEntryGraphFiles(budget.entry);
+    const gzipBytes = zlib.gzipSync(
+      Buffer.concat(files.map((filePath) => fs.readFileSync(filePath)))
+    ).length;
+
+    return gzipBytes > budget.maxGzipBytes
+      ? [
+          `entry graph ${budget.entry}: ${gzipBytes} gzip bytes (${files.length} files) exceeds ${budget.maxGzipBytes}`,
+        ]
+      : [];
+  });
+}
+
 function main() {
   if (!fs.existsSync(buildRoot)) {
     console.error("Build output is missing. Run `npm run build` first.");
@@ -79,6 +140,8 @@ function main() {
       );
     }
   }
+
+  failures.push(...checkEntryGraphBudgets());
 
   if (failures.length > 0) {
     console.error(`Bundle budget failed:\n${failures.join("\n")}`);
