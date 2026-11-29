@@ -8,6 +8,10 @@ import type {
 } from "react";
 import type { TextInput, TextInputProps } from "react-native";
 
+import {
+  numberInputValuesEqual,
+  toPublicNumberInputState,
+} from "./numberInputState";
 import type { NumberInputOptions, NumberInputState } from "./numberInputTypes";
 import { useNumberInput } from "./useNumberInput";
 
@@ -104,7 +108,7 @@ export const NumberInput: ForwardRefExoticComponent<
       onValueChange,
     });
     const publicState = useMemo(
-      () => toNumberInputState(input),
+      () => toPublicNumberInputState(input),
       [
         input.committedValue,
         input.error,
@@ -125,9 +129,17 @@ export const NumberInput: ForwardRefExoticComponent<
       };
     }, [onInputStateChange, onValueChange]);
 
+    const emittedValueRef = useRef(publicState.value);
+
     useEffect(() => {
       callbackRef.current.onInputStateChange?.(publicState);
-      callbackRef.current.onValueChange?.(publicState.value, publicState);
+
+      // onValueChange reports value changes only: not the initial mount
+      // (twice under StrictMode) and not focus or selection updates.
+      if (!numberInputValuesEqual(emittedValueRef.current, publicState.value)) {
+        emittedValueRef.current = publicState.value;
+        callbackRef.current.onValueChange?.(publicState.value, publicState);
+      }
     }, [publicState]);
 
     const TextInput = textInputComponent ?? getTextInputComponent();
@@ -166,17 +178,4 @@ function getTextInputComponent(): TextInputComponent {
   }
 
   return cachedTextInput;
-}
-
-function toNumberInputState(input: NumberInputState): NumberInputState {
-  return {
-    text: input.text,
-    value: input.value,
-    committedValue: input.committedValue,
-    selection: input.selection,
-    isValid: input.isValid,
-    isDirty: input.isDirty,
-    isFocused: input.isFocused,
-    error: input.error,
-  };
 }

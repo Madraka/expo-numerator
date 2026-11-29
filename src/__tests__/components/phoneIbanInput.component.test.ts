@@ -8,7 +8,12 @@ import {
   resetTextInputs,
 } from "./nativeComponentHarness";
 import { IbanInput, type IbanValue } from "../../iban";
-import { PhoneInput, type PhoneValue } from "../../phone";
+import {
+  PhoneInput,
+  PhoneOtpInput,
+  createPhoneVerificationState,
+  type PhoneValue,
+} from "../../phone";
 
 jest.mock(
   "react-native",
@@ -132,5 +137,54 @@ describe("PhoneInput and IbanInput components", () => {
     typeNative("GB82 W");
 
     expect(states[states.length - 1]?.isFocused).toBe(true);
+  });
+});
+
+describe("PhoneOtpInput", () => {
+  beforeEach(() => {
+    resetTextInputs();
+  });
+
+  it("keeps only digits and allows pasted separators past codeLength", () => {
+    const codes: string[] = [];
+
+    render(
+      React.createElement(PhoneOtpInput, {
+        onCodeChange: (code: string) => codes.push(code),
+        textInputComponent: FakeTextInput,
+      }),
+    );
+
+    expect(latestInput().props.maxLength as number).toBeGreaterThan(6);
+    typeNative("+123456");
+    expect(latestInput().props.value).toBe("123456");
+
+    typeNative("123 456");
+    expect(latestInput().props.value).toBe("123456");
+  });
+
+  it("fires onVerificationStateChange once per keystroke when controlled", () => {
+    let calls = 0;
+
+    function Host() {
+      const [state, setState] = useState(() =>
+        createPhoneVerificationState({ phone: "+905012345678" }),
+      );
+
+      return React.createElement(PhoneOtpInput, {
+        verificationState: state,
+        onVerificationStateChange: (next: typeof state) => {
+          calls += 1;
+          setState(next);
+        },
+        textInputComponent: FakeTextInput,
+      });
+    }
+
+    render(React.createElement(Host));
+    const before = calls;
+    typeNative("1");
+
+    expect(calls - before).toBe(1);
   });
 });

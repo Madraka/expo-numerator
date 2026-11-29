@@ -1,5 +1,6 @@
 import {
   formatGroupedDigits,
+  getFormattingMeta,
   formatNationalSignificantNumber,
   formatPhone,
 } from "./formatPhone";
@@ -384,8 +385,11 @@ function getTypedNationalPrefix(
 
 function formatEditableNationalDigits(
   digits: string,
-  meta: ReturnType<typeof getGeneratedPhoneCountryMeta>,
+  regionMeta: ReturnType<typeof getGeneratedPhoneCountryMeta>,
 ): string {
+  // Territories without their own formats (CA, GG, …) format like their main
+  // country, the same way formatPhone does.
+  const meta = getFormattingMeta(regionMeta);
   const completeFormat = meta.availableFormats?.find(
     (availableFormat) =>
       (!availableFormat.leadingDigits?.length ||

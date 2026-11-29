@@ -210,8 +210,8 @@
     "expo": "^58.1.0",
     "expo-localization": "~58.0.5",
     "expo-module-scripts": "^56.0.3",
-    "google-libphonenumber": "^3.2.44",
-    "libphonenumber-js": "^1.13.0",
+    "google-libphonenumber": "^3.2.48",
+    "libphonenumber-js": "^1.13.17",
     "react-native": "0.88.1",
     "typescript": "^6.0.3"
   },

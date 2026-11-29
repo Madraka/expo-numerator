@@ -334,6 +334,7 @@ export function getPaymentCardInputPublicState(
     expiry,
     expired,
     state.touchedFields.expiry,
+    state.focusedField === "expiry" && isTypingFourDigitYear(state.expiryText),
   );
   const securityCodeLengths = getSecurityCodeLengths(
     state.numberDigits,
@@ -536,6 +537,7 @@ function getExpiryStatus(
   expiry: ReturnType<typeof parsePaymentCardExpiryDigits>,
   expired: boolean | null,
   touched: boolean,
+  typingFourDigitYear: boolean,
 ): PaymentCardFieldStatus {
   if (digits.length === 0) {
     return "empty";
@@ -543,6 +545,12 @@ function getExpiryStatus(
 
   if (expiry !== null && expired === false) {
     return "complete";
+  }
+
+  // "12/20" is the first half of "12/2030" while the field is focused, not an
+  // expired 12/2020 card; decide only once typing stops.
+  if (typingFourDigitYear && expired === true) {
+    return "incomplete";
   }
 
   if (digits.length === CANONICAL_PAYMENT_CARD_EXPIRY_DIGITS || touched) {
@@ -600,6 +608,10 @@ function formatDigits(digits: string, grouping: readonly number[]): string {
   return digits.length === 0
     ? ""
     : formatPaymentCardNumber(digits, { grouping });
+}
+
+function isTypingFourDigitYear(expiryText: string): boolean {
+  return /^\d{2}\s*\/\s*20$/.test(expiryText.trim());
 }
 
 function formatExpiryDigits(digits: string): string {

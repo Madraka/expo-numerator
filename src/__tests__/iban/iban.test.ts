@@ -13,6 +13,7 @@ import {
   parseIban,
   passesIbanChecksum,
   safeParseIban,
+  sanitizeIbanInputText,
   validateIban,
 } from "../../iban";
 
@@ -32,6 +33,15 @@ const VALID_IBANS = [
 ] as const;
 
 describe("IBAN domain", () => {
+  it("accepts the printed IBAN label before the number", () => {
+    expect(validateIban("IBAN GB82 WEST 1234 5698 7654 32").status).toBe(
+      "valid",
+    );
+    expect(validateIban("IBAN: GB82WEST12345698765432").status).toBe("valid");
+    expect(sanitizeIbanInputText("IBAN GB82 WEST")).toBe("GB82WEST");
+    expect(sanitizeIbanInputText("IBA")).toBe("IBA");
+  });
+
   it("normalizes Unicode digits and formats print groups", () => {
     expect(normalizeIban("tr٣٣ ٠٠٠٦-١٠٠٥ ١٩٧٨ ٦٤٥٧ ٨٤١٣ ٢٦")).toBe(
       "TR330006100519786457841326",

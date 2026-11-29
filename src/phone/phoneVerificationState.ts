@@ -1,4 +1,4 @@
-import { normalizePhoneText, parsePhone, safeParsePhone } from "./parsePhone";
+import { parsePhone, safeParsePhone } from "./parsePhone";
 import type { PhoneValue } from "./phoneTypes";
 import type {
   PhoneVerificationChannel,
@@ -18,6 +18,7 @@ import type {
   PhoneVerificationStateOptions,
 } from "./verificationTypes";
 import { NumeratorError } from "../core/errors/NumeratorError";
+import { normalizeDigits } from "../locale/normalizeDigits";
 
 const DEFAULT_CODE_LENGTH = 6;
 const DEFAULT_EXPIRES_IN_MS = 10 * 60 * 1000;
@@ -241,7 +242,11 @@ export function setPhoneVerificationCode(
 ): PhoneVerificationState {
   return freezeVerificationState({
     ...state,
-    code: normalizePhoneText(code).slice(0, state.codeLength),
+    // Codes are digits only: a typed or pasted "+" or "123 456" must not take
+    // a digit slot.
+    code: normalizeDigits(code.normalize("NFKC"))
+      .replace(/\D/g, "")
+      .slice(0, state.codeLength),
     error: null,
   });
 }

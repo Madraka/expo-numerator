@@ -226,3 +226,65 @@ describe("NumeratorProvider with input components", () => {
     expect(latestInput().props.value).toBe("1.234,50");
   });
 });
+
+describe("NumberInput callbacks and edge input", () => {
+  beforeEach(() => {
+    resetTextInputs();
+  });
+
+  it("fires onValueChange only when the value changes", () => {
+    const values: (NumericValue | null)[] = [];
+
+    render(
+      React.createElement(
+        StrictMode,
+        null,
+        React.createElement(NumberInput, {
+          onValueChange: (value) => values.push(value),
+          textInputComponent: FakeTextInput,
+        }),
+      ),
+    );
+
+    expect(values).toEqual([]);
+
+    fire("onFocus");
+    typeNative("12");
+    interact(() => {
+      (latestInput().props.onSelectionChange as (event: unknown) => void)({
+        nativeEvent: { selection: { end: 0, start: 0 } },
+      });
+    });
+
+    expect(values).toHaveLength(1);
+  });
+
+  it("keeps the previous text when an edit would exceed maxInputLength", () => {
+    render(
+      React.createElement(NumberInput, {
+        defaultValue: "12345",
+        maxInputLength: 5,
+        textInputComponent: FakeTextInput,
+      }),
+    );
+
+    typeNative("912345");
+
+    expect(latestInput().props.value).toBe("12345");
+  });
+
+  it("accepts Arabic and full-width decimal separators", () => {
+    render(
+      React.createElement(NumberInput, { textInputComponent: FakeTextInput }),
+    );
+    typeNative("12٫5");
+    expect(latestInput().props.value).toBe("12.5");
+
+    resetTextInputs();
+    render(
+      React.createElement(NumberInput, { textInputComponent: FakeTextInput }),
+    );
+    typeNative("１２３．４５");
+    expect(latestInput().props.value).toBe("123.45");
+  });
+});

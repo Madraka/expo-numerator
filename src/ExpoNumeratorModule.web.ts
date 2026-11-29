@@ -23,7 +23,11 @@ class ExpoNumeratorModule extends NativeModule {
   }
 
   getNumberSeparators(locale?: string): NumberSeparators {
-    const parts = new Intl.NumberFormat(locale).formatToParts(1234.5);
+    // A 7-digit sample with forced grouping: locales such as es-ES and pl-PL
+    // do not group 4-digit numbers, which hid their group separator.
+    const parts = new Intl.NumberFormat(locale, {
+      useGrouping: true,
+    }).formatToParts(1234567.5);
 
     return {
       decimal: parts.find((part) => part.type === "decimal")?.value ?? ".",

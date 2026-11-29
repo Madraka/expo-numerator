@@ -38,7 +38,9 @@ export function sanitizeIbanInputText(text: string): string {
     return "";
   }
 
-  const normalized = normalizeDigits(text.normalize("NFKC"));
+  const normalized = stripIbanPrefix(
+    normalizeDigits(text.slice(0, MAX_RAW_IBAN_INPUT_LENGTH).normalize("NFKC")),
+  );
 
   return Array.from(normalized, (character) =>
     /[A-Za-z0-9]/.test(character) ? character.toUpperCase() : "",
@@ -300,6 +302,17 @@ function passesNormalizedIbanChecksum(iban: string): boolean {
   return remainder === 1;
 }
 
+// Generous cap on raw text before per-character work (spacing included).
+const MAX_RAW_IBAN_INPUT_LENGTH = 256;
+
+/**
+ * Paper statements print "IBAN GB82 WEST …" (ISO 13616 paper format); drop
+ * that label when it is followed by a country code and check digits.
+ */
+function stripIbanPrefix(text: string): string {
+  return text.replace(/^\s*IBAN[\s:]*(?=[A-Za-z]{2}\s*\d)/i, "");
+}
+
 function readIbanCandidate(text: string): {
   readonly normalized: string;
   readonly invalidCharacters: boolean;
@@ -308,7 +321,13 @@ function readIbanCandidate(text: string): {
     return { normalized: "", invalidCharacters: true };
   }
 
-  const normalizedDigits = normalizeDigits(text.normalize("NFKC"));
+  if (text.length > MAX_RAW_IBAN_INPUT_LENGTH) {
+    return { normalized: "", invalidCharacters: true };
+  }
+
+  const normalizedDigits = stripIbanPrefix(
+    normalizeDigits(text.normalize("NFKC")),
+  );
   let normalized = "";
   let invalidCharacters = false;
 

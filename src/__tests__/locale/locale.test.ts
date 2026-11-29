@@ -121,9 +121,15 @@ describe("digit normalization", () => {
   });
 
   it("throws typed errors for unsupported numbering systems", () => {
-    expect(() => normalizeDigits("123", { numberingSystem: "thai" })).toThrow(
+    expect(() => normalizeDigits("123", { numberingSystem: "tibt" })).toThrow(
       NumeratorError,
     );
+  });
+
+  it("normalizes full-width, Bengali and Thai digits", () => {
+    expect(normalizeDigits("１２３")).toBe("123");
+    expect(normalizeDigits("১২৩")).toBe("123");
+    expect(normalizeDigits("๑๒๓")).toBe("123");
   });
 });
 
