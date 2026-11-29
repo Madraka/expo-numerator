@@ -1,0 +1,172 @@
+name: Native E2E
+
+# Builds the example app as a Release build on a GitHub-hosted Android
+# Emulator and iOS Simulator, then runs the shared payment-card Maestro flow
+# through `scripts/run-payment-card-native-e2e.js`. This is the hosted
+# equivalent of `npm run payment-card:native-e2e` for maintainers without a
+# local Xcode/Android toolchain.
+
+on:
+  workflow_dispatch: {}
+  pull_request:
+    paths:
+      - ".github/workflows/native-e2e.yml"
+      - "android/**"
+      - "ios/**"
+      - "plugin/**"
+      - "app.plugin.js"
+      - "expo-module.config.json"
+      - "src/**"
+      - "example/**"
+      - "scripts/run-payment-card-native-e2e.js"
+      - "package.json"
+      - "package-lock.json"
+
+permissions:
+  contents: read
+
+concurrency:
+  group: native-e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  CI: "1"
+  EXPO_NO_TELEMETRY: "1"
+
+jobs:
+  android:
+    name: Android Emulator (Release + Maestro)
+    runs-on: ubuntu-latest
+    timeout-minutes: 75
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Setup Gradle cache
+        uses: gradle/actions/setup-gradle@v4
+
+      - name: Install package dependencies
+        run: npm ci
+
+      - name: Install example dependencies
+        run: npm run example:install
+
+      - name: Generate Android project
+        working-directory: example
+        run: npx expo prebuild --platform android --clean --no-install
+
+      - name: Build Release APK
+        working-directory: example/android
+        run: ./gradlew :app:assembleRelease --no-daemon -PreactNativeArchitectures=x86_64
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Enable KVM
+        run: |
+          echo 'KERNEL=="kvm", GROUP="kvm", MODE="0666", OPTIONS+="static_node=kvm"' | sudo tee /etc/udev/rules.d/99-kvm4all.rules
+          sudo udevadm control --reload-rules
+          sudo udevadm trigger --name-match=kvm
+
+      - name: Run payment-card Maestro flow
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          disable-animations: true
+          emulator-options: -no-window -gpu swiftshader_indirect -noaudio -no-boot-anim -camera-back none
+          script: adb install -r example/android/app/build/outputs/apk/release/app-release.apk && npm run payment-card:native-e2e:android
+
+  ios:
+    name: iOS Simulator (Release + Maestro)
+    runs-on: macos-26
+    timeout-minutes: 90
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Select Xcode
+        uses: maxim-lobanov/setup-xcode@v1
+        with:
+          xcode-version: latest-stable
+
+      - name: Show Xcode version
+        run: xcodebuild -version
+
+      - name: Setup Node
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+          cache-dependency-path: |
+            package-lock.json
+            example/package-lock.json
+
+      - name: Setup Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: 17
+
+      - name: Install package dependencies
+        run: npm ci
+
+      - name: Install example dependencies
+        run: npm run example:install
+
+      - name: Generate iOS project
+        working-directory: example
+        run: npx expo prebuild --platform ios --clean
+
+      - name: Boot iOS Simulator
+        run: |
+          UDID="$(xcrun simctl list devices available --json | node -e '
+            const data = JSON.parse(require("fs").readFileSync(0, "utf8"));
+            const runtimes = Object.keys(data.devices)
+              .filter((runtime) => runtime.includes("iOS"))
+              .sort((a, b) => b.localeCompare(a, undefined, { numeric: true }));
+            for (const runtime of runtimes) {
+              const device = data.devices[runtime].find((d) => d.name.startsWith("iPhone"));
+              if (device) { process.stdout.write(device.udid); break; }
+            }
+          ')"
+          if [ -z "$UDID" ]; then
+            echo "No available iPhone simulator found." >&2
+            xcrun simctl list devices available
+            exit 1
+          fi
+          xcrun simctl boot "$UDID"
+          xcrun simctl bootstatus "$UDID" -b
+          echo "IOS_UDID=$UDID" >> "$GITHUB_ENV"
+
+      - name: Build and install Release app
+        working-directory: example
+        run: npx expo run:ios --configuration Release --device "$IOS_UDID" --no-bundler
+
+      - name: Install Maestro
+        run: |
+          curl -fsSL "https://get.maestro.mobile.dev" | bash
+          echo "$HOME/.maestro/bin" >> "$GITHUB_PATH"
+
+      - name: Run payment-card Maestro flow
+        run: npm run payment-card:native-e2e:ios

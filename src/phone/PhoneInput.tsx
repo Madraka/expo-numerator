@@ -1,12 +1,20 @@
 import React, { forwardRef, useEffect, useMemo, useRef } from "react";
-import type { ComponentType, Ref } from "react";
 import type {
-  TextInput as TextInputInstance,
-  TextInputProps,
-} from "react-native";
+  ComponentRef,
+  ComponentType,
+  ForwardRefExoticComponent,
+  Ref,
+  RefAttributes,
+} from "react";
+import type { TextInput, TextInputProps } from "react-native";
 
 import type { PhoneInputOptions, PhoneInputState } from "./phoneTypes";
 import { usePhoneInput } from "./usePhoneInput";
+
+// `ComponentRef<typeof TextInput>` resolves to `TextInputInstance` on React
+// Native 0.87+ (Strict TypeScript API) and to the class instance on older
+// versions, so the forwarded ref type stays portable across peer versions.
+type TextInputInstance = ComponentRef<typeof TextInput>;
 
 declare const require: (moduleName: string) => unknown;
 
@@ -31,7 +39,9 @@ export type PhoneInputProps = Omit<
 
 let cachedTextInput: TextInputComponent | null = null;
 
-export const PhoneInput = forwardRef<TextInputInstance, PhoneInputProps>(
+export const PhoneInput: ForwardRefExoticComponent<
+  PhoneInputProps & RefAttributes<TextInputInstance>
+> = forwardRef<TextInputInstance, PhoneInputProps>(
   function PhoneInput(props, ref) {
     const {
       country,

@@ -5,10 +5,10 @@ import React, {
   useMemo,
   useRef,
 } from "react";
-import type { ComponentType, Ref } from "react";
+import type { ComponentRef, ComponentType, Ref } from "react";
 import type {
   StyleProp,
-  TextInput as TextInputInstance,
+  TextInput,
   TextInputProps,
   ViewProps,
   ViewStyle,
@@ -24,6 +24,11 @@ import type {
   PaymentCardSensitiveDetails,
 } from "./paymentCardTypes";
 import { usePaymentCardInput } from "./usePaymentCardInput";
+
+// `ComponentRef<typeof TextInput>` resolves to `TextInputInstance` on React
+// Native 0.87+ (Strict TypeScript API) and to the class instance on older
+// versions, so the forwarded ref type stays portable across peer versions.
+type TextInputInstance = ComponentRef<typeof TextInput>;
 
 declare const require: (moduleName: string) => unknown;
 

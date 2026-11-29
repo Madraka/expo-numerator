@@ -47,7 +47,7 @@ if (allowRootTypeScriptLatest && dependencies.length !== remaining.length) {
       {
         ...report,
         dependencies: remaining,
-        note: "Root package intentionally allows TypeScript latest; Expo SDK 57 app check remains strict in example.",
+        note: "Root package intentionally allows TypeScript latest; Expo SDK 58 app check remains strict in example.",
         upToDate: true,
       },
       null,

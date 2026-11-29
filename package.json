@@ -206,13 +206,13 @@
   "license": "MIT",
   "homepage": "https://www.npmjs.com/package/expo-numerator",
   "devDependencies": {
-    "@types/react": "~19.2.10",
-    "expo": "^57.0.7",
-    "expo-localization": "~57.0.1",
+    "@types/react": "~19.3.0",
+    "expo": "^58.1.0",
+    "expo-localization": "~58.0.5",
     "expo-module-scripts": "^56.0.3",
     "google-libphonenumber": "^3.2.44",
     "libphonenumber-js": "^1.13.0",
-    "react-native": "0.86.0",
+    "react-native": "0.88.1",
     "typescript": "^6.0.3"
   },
   "peerDependencies": {

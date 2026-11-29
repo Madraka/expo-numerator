@@ -1,11 +1,21 @@
 import React, { forwardRef } from "react";
-import type { TextInput as TextInputInstance } from "react-native";
+import type {
+  ComponentRef,
+  ForwardRefExoticComponent,
+  RefAttributes,
+} from "react";
+import type { TextInput } from "react-native";
 
 import { NumberInput, type NumberInputProps } from "./NumberInput";
 import {
   createMoneyInputOptions,
   type MoneyInputEntryMode,
 } from "./moneyInputOptions";
+
+// `ComponentRef<typeof TextInput>` resolves to `TextInputInstance` on React
+// Native 0.87+ (Strict TypeScript API) and to the class instance on older
+// versions, so the forwarded ref type stays portable across peer versions.
+type TextInputInstance = ComponentRef<typeof TextInput>;
 
 export type MoneyInputProps = Omit<
   NumberInputProps,
@@ -15,7 +25,9 @@ export type MoneyInputProps = Omit<
   entryMode?: MoneyInputEntryMode;
 };
 
-export const MoneyInput = forwardRef<TextInputInstance, MoneyInputProps>(
+export const MoneyInput: ForwardRefExoticComponent<
+  MoneyInputProps & RefAttributes<TextInputInstance>
+> = forwardRef<TextInputInstance, MoneyInputProps>(
   function MoneyInput(props, ref) {
     const { currency, entryMode, ...inputProps } = props;
 

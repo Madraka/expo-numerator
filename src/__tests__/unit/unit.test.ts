@@ -381,6 +381,57 @@ describe("unit registry and measurement domain", () => {
     ).toThrow("INVALID_UNIT");
   });
 
+  it("rolls best-fit units up when rounding reaches the next unit", () => {
+    const cases: [string, string, string, string, string][] = [
+      ["999.996", "meter", "1.00", "kilometer", "1,0 km"],
+      ["999999", "byte", "1.00", "megabyte", "1,0 MB"],
+      ["59.999", "second", "1.00", "minute", "1,0 min"],
+      ["3599.99", "second", "1.00", "hour", "1,0 h"],
+      ["-999.996", "meter", "-1.00", "kilometer", "-1,0 km"],
+    ];
+
+    for (const [value, unitCode, expectedValue, expectedUnit] of cases) {
+      expect(
+        convertUnitToBestFit(unit(value, unitCode), { scale: 2 }),
+      ).toMatchObject({ unit: expectedUnit, value: expectedValue });
+    }
+
+    for (const [value, unitCode, , , expectedText] of cases) {
+      expect(
+        formatUnitBestFit(unit(value, unitCode), {
+          locale: "tr-TR",
+          maximumFractionDigits: 1,
+        }),
+      ).toBe(expectedText);
+    }
+
+    expect(
+      convertUnitToBestFit(unit("3575", "second"), { scale: 0 }),
+    ).toMatchObject({ unit: "hour", value: "1" });
+    expect(formatUnitBestFit(unit("3575", "second"), { scale: 0 })).toBe("1 h");
+  });
+
+  it("keeps the smaller best-fit unit when rounding stays below the next unit", () => {
+    expect(
+      convertUnitToBestFit(unit("500", "meter"), { scale: 0 }),
+    ).toMatchObject({ unit: "meter", value: "500" });
+    expect(
+      convertUnitToBestFit(unit("999.994", "meter"), { scale: 2 }),
+    ).toMatchObject({ unit: "meter", value: "999.99" });
+    expect(
+      convertUnitToBestFit(unit("999.996", "meter"), {
+        roundingMode: "trunc",
+        scale: 2,
+      }),
+    ).toMatchObject({ unit: "meter", value: "999.99" });
+    expect(
+      formatUnitBestFit(unit("999.94", "meter"), { maximumFractionDigits: 1 }),
+    ).toBe("999.9 m");
+    expect(
+      convertUnitToBestFit(unit("999.996", "kilometer"), { scale: 2 }),
+    ).toMatchObject({ unit: "kilometer", value: "1000.00" });
+  });
+
   it("returns typed safe failures for unknown units", () => {
     const constructorResult = safeUnit("1", "unknown-unit");
     const parseResult = safeParseUnit("12.5 unknown-unit");

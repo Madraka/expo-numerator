@@ -10,6 +10,8 @@ import { getUnitValueMeta } from "./unitValueIntegrity";
 import { compareDecimal } from "../core/decimal/compareDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { UnitValue } from "../core/value/types";
+import { unit } from "../core/value/unit";
+import { roundDecimal } from "../rounding/roundDecimal";
 
 export type UnitBestFitOptions = UnitPreferenceOptions &
   UnitConversionOptions & {
@@ -113,6 +115,21 @@ export function convertUnitToBestFit(
   value: UnitValue,
   options: UnitBestFitOptions = {},
 ): UnitValue {
+  return convertUnitToBestFitForDisplay(value, options);
+}
+
+/**
+ * Internal best-fit conversion that can also account for a later display
+ * rounding step (for example `maximumFractionDigits` in `formatUnitBestFit`).
+ * The candidate is first chosen from the unrounded magnitude, then rolled up to
+ * the next larger candidate while the rounded/displayed value reaches that
+ * candidate's `minimumMagnitude` (e.g. `999.996 m` at scale 2 -> `1.00 km`).
+ */
+export function convertUnitToBestFitForDisplay(
+  value: UnitValue,
+  options: UnitBestFitOptions = {},
+  displayScale?: number,
+): UnitValue {
   const sourceMeta = getUnitValueMeta(value);
   const candidates =
     options.candidates ??
@@ -134,25 +151,60 @@ export function convertUnitToBestFit(
 
   const minimumMagnitude = options.minimumMagnitude ?? "1";
   const selectionScale = options.selectionScale ?? 12;
-  const orderedCandidates = [...candidates].reverse();
+  const reachesMinimum = (decimal: string): boolean =>
+    compareDecimal(absDecimalText(decimal), minimumMagnitude) >= 0;
+  const toDisplayed = (converted: UnitValue): UnitValue =>
+    displayScale === undefined
+      ? converted
+      : unit(
+          roundDecimal(converted.value, {
+            roundingMode: options.roundingMode,
+            scale: displayScale,
+          }).value,
+          converted.unit,
+        );
 
-  for (const candidate of orderedCandidates) {
-    const convertedForSelection = convertUnit(value, candidate, {
+  let selectedIndex = 0;
+
+  for (let index = candidates.length - 1; index >= 0; index -= 1) {
+    const convertedForSelection = convertUnit(value, candidates[index]!, {
       ...options,
       scale: selectionScale,
     });
 
-    if (
-      compareDecimal(
-        absDecimalText(convertedForSelection.value),
-        minimumMagnitude,
-      ) >= 0
-    ) {
-      return convertUnit(value, candidate, options);
+    if (reachesMinimum(convertedForSelection.value)) {
+      selectedIndex = index;
+      break;
     }
   }
 
-  return convertUnit(value, candidates[0]!, options);
+  let selected = convertUnit(value, candidates[selectedIndex]!, options);
+
+  // Rounding can push the selected value over the next candidate's threshold
+  // (999.996 m -> 1000.00 m). Roll up so the result reads 1.00 km instead.
+  while (selectedIndex + 1 < candidates.length) {
+    const nextCandidate = candidates[selectedIndex + 1]!;
+    const roundedInNextCandidate = convertUnit(
+      toDisplayed(selected),
+      nextCandidate,
+      { ...options, scale: selectionScale },
+    );
+
+    if (!reachesMinimum(roundedInNextCandidate.value)) {
+      break;
+    }
+
+    const rolledUp = convertUnit(value, nextCandidate, options);
+
+    if (!reachesMinimum(toDisplayed(rolledUp).value)) {
+      break;
+    }
+
+    selected = rolledUp;
+    selectedIndex += 1;
+  }
+
+  return selected;
 }
 
 function assertCandidateDimensions(
