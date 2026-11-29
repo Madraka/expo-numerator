@@ -478,6 +478,6 @@ describe("unit registry and measurement domain", () => {
         unit: "byte",
       }),
     );
-    expect(sanitizeNumberInputText("1.5", byteOptions)).toBe("15");
+    expect(sanitizeNumberInputText("1.5", byteOptions)).toBe("1");
   });
 });

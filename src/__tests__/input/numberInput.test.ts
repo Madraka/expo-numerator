@@ -388,8 +388,8 @@ describe("number input state engine", () => {
       },
     );
 
-    expect(state.text).toBe("12345");
-    expectDecimalValue(state.value, "12345");
+    expect(state.text).toBe("123");
+    expectDecimalValue(state.value, "123");
   });
 
   it("tracks focus, dirty, commit, and reset lifecycle", () => {
@@ -574,7 +574,7 @@ describe("createMoneyInputOptions", () => {
         minimumFractionDigits: 0,
       }),
     );
-    expect(sanitizeNumberInputText("1234.56", options)).toBe("123456");
+    expect(sanitizeNumberInputText("1234.56", options)).toBe("1234");
     expect(
       createNumberInputState({ ...options, defaultValue: "1234" }).value,
     ).toEqual(
@@ -643,7 +643,7 @@ describe("input option profiles", () => {
         mode: "decimal",
       }),
     );
-    expect(sanitizeNumberInputText("-123.45", options)).toBe("12345");
+    expect(sanitizeNumberInputText("-123.45", options)).toBe("123");
   });
 });
 

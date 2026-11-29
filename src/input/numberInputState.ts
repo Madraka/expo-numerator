@@ -456,6 +456,7 @@ export function sanitizeNumberInputText(
     options.maxInputLength ?? DEFAULT_MAX_DECIMAL_INPUT_LENGTH;
   const minusSigns = new Set([symbols.minusSign, "-"]);
   let hasMinus = false;
+  let hasDiscardedFraction = false;
   let output = "";
 
   const characters = Array.from(normalized);
@@ -464,7 +465,9 @@ export function sanitizeNumberInputText(
     const character = characters[index]!;
 
     if (/\d/.test(character)) {
-      output += character;
+      if (!hasDiscardedFraction) {
+        output += character;
+      }
     } else if (options.allowNegative !== false && minusSigns.has(character)) {
       hasMinus = true;
     } else if (options.allowDecimal !== false) {
@@ -477,6 +480,15 @@ export function sanitizeNumberInputText(
       if (decimalSeparator !== null) {
         output += decimalSeparator;
       }
+    } else if (
+      getEditableDecimalSeparator(characters, index, {
+        ...options,
+        allowDecimal: true,
+      }) !== null
+    ) {
+      // Integer inputs (IntegerInput, zero-decimal currencies) must not glue
+      // fraction digits onto the integer: "12.99" is 12, never 1299.
+      hasDiscardedFraction = true;
     }
 
     if (output.length >= maxInputLength) {

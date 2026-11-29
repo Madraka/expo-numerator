@@ -308,8 +308,10 @@ Run the example app on iOS and Android and verify:
   `convertUnitToBestFit` or `formatUnitBestFit` for read-only presentation, then
   create an explicit input profile for the chosen unit when the value becomes
   editable.
-- Integer-constrained mode strips decimal separators and minus signs when
-  `allowDecimal={false}` and `allowNegative={false}`.
+- Integer-constrained mode drops the fraction after a decimal separator (a
+  pasted `12.99` becomes `12`, never `1299`) and strips minus signs when
+  `allowDecimal={false}` and `allowNegative={false}`. Grouping separators such
+  as `1,234` are still removed.
 - The Phone page OTP demo keeps the client contract limited to start, check,
   and resend payloads with E.164 destination, channel, purpose, locale,
   metadata profile, session id, idempotency key, rate-limit scope, masked
