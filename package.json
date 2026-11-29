@@ -209,9 +209,9 @@
     "skills:install:codex": "node scripts/install-agent-skills.js --target=codex",
     "skills:install:claude": "node scripts/install-agent-skills.js --target=claude",
     "showcase:contract": "node scripts/check-showcase-contract.js",
-    "hardening": "npm run check:cldr-lite && npm run phone:metadata && npm run bundle:budget && npm run benchmark:budget && node scripts/check-public-api.js && node scripts/check-value-format-smoke.js && node scripts/check-arithmetic-smoke.js && node scripts/check-currency-registry.js && node scripts/check-unit-registry.js && node scripts/check-iban-registry.js && node scripts/input-replay-smoke.js && node scripts/payment-card-replay-smoke.js && node scripts/check-payment-card-security.js && node scripts/check-report-contracts.js && npm run docs:check && npm run showcase:contract && npm run skills:check && npm run skills:install:check && npm run example:typecheck && npm run example:doctor && npm run expo:check && npm run example:expo-check && npm run package:smoke && npm run release:check",
+    "hardening": "npm run check:cldr-lite && npm run phone:metadata && npm run build && node scripts/check-bundle-budget.js && node scripts/check-benchmark-budget.js && node scripts/check-public-api.js && node scripts/check-value-format-smoke.js && node scripts/check-arithmetic-smoke.js && node scripts/check-currency-registry.js && node scripts/check-unit-registry.js && node scripts/check-iban-registry.js && node scripts/input-replay-smoke.js && node scripts/payment-card-replay-smoke.js && node scripts/check-payment-card-security.js && node scripts/check-report-contracts.js && npm run docs:check && npm run showcase:contract && npm run skills:check && npm run skills:install:check && npm run example:typecheck && npm run example:doctor && npm run expo:check && npm run example:expo-check && node scripts/package-smoke.js && node scripts/check-release-readiness.js",
     "prepare": "npm run build",
-    "prepublishOnly": "npm run clean && npm run build && npm run typecheck && npm test && npm run hardening",
+    "prepublishOnly": "npm run clean && npm run typecheck && npm test && npm run hardening",
     "example:install": "npm --prefix example ci",
     "example:doctor": "npm --prefix example run doctor",
     "example:typecheck": "npm --prefix example run typecheck",
@@ -268,5 +268,8 @@
     "expo-localization": {
       "optional": true
     }
+  },
+  "engines": {
+    "node": ">=18"
   }
 }
