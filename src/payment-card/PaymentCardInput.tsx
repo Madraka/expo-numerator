@@ -216,6 +216,25 @@ export const PaymentCardInput = forwardRef<
       ? { disableKeyboardShortcuts: true }
       : {};
 
+  // Hardening and event wiring shared by all three native fields.
+  function getFieldProps(field: PaymentCardInputField) {
+    return {
+      autoCapitalize: "none",
+      autoCorrect: false,
+      disableFullscreenUI: true,
+      importantForAutofill: "yes",
+      inputMode: "numeric",
+      multiline: false,
+      spellCheck: false,
+      onBlur: () => input.blur(field),
+      onChangeText: (text: string) => input.setText(field, text),
+      onFocus: () => input.focus(field),
+      onSelectionChange: (
+        event: Parameters<typeof input.onSelectionChange>[1],
+      ) => input.onSelectionChange(field, event),
+    } as const;
+  }
+
   return React.createElement(
     View,
     { style: containerStyle, testID },
@@ -224,25 +243,15 @@ export const PaymentCardInput = forwardRef<
       ref: numberRef,
       accessibilityLabel:
         safeNumberInputProps?.accessibilityLabel ?? "Card number",
-      autoCapitalize: "none",
+      ...getFieldProps("number"),
       autoComplete: "cc-number",
-      autoCorrect: false,
       contextMenuHidden: !allowClipboardActions,
-      disableFullscreenUI: true,
       ...sensitiveKeyboardShortcutProps,
-      importantForAutofill: "yes",
-      inputMode: "numeric",
       maxLength: MAX_PAYMENT_CARD_NUMBER_LENGTH * 2 - 1,
-      multiline: false,
-      onBlur: () => input.blur("number"),
-      onChangeText: (text) => input.setText("number", text),
-      onFocus: () => input.focus("number"),
-      onSelectionChange: (event) => input.onSelectionChange("number", event),
       selection:
         input.state.selectionSyncField === "number"
           ? input.state.numberSelection
           : undefined,
-      spellCheck: false,
       value: input.state.numberText,
     }),
     React.createElement(TextInput, {
@@ -250,23 +259,13 @@ export const PaymentCardInput = forwardRef<
       ref: expiryRef,
       accessibilityLabel:
         safeExpiryInputProps?.accessibilityLabel ?? "Expiration date",
-      autoCapitalize: "none",
+      ...getFieldProps("expiry"),
       autoComplete: "cc-exp",
-      autoCorrect: false,
-      disableFullscreenUI: true,
-      importantForAutofill: "yes",
-      inputMode: "numeric",
       maxLength: 7,
-      multiline: false,
-      onBlur: () => input.blur("expiry"),
-      onChangeText: (text) => input.setText("expiry", text),
-      onFocus: () => input.focus("expiry"),
-      onSelectionChange: (event) => input.onSelectionChange("expiry", event),
       selection:
         input.state.selectionSyncField === "expiry"
           ? input.state.expirySelection
           : undefined,
-      spellCheck: false,
       value: input.state.expiryText,
     }),
     React.createElement(TextInput, {
@@ -274,27 +273,16 @@ export const PaymentCardInput = forwardRef<
       ref: securityCodeRef,
       accessibilityLabel:
         safeSecurityCodeInputProps?.accessibilityLabel ?? "Security code",
-      autoCapitalize: "none",
+      ...getFieldProps("securityCode"),
       autoComplete: "cc-csc",
-      autoCorrect: false,
       contextMenuHidden: !allowClipboardActions,
-      disableFullscreenUI: true,
       ...sensitiveKeyboardShortcutProps,
-      importantForAutofill: "yes",
-      inputMode: "numeric",
       maxLength: 4,
-      multiline: false,
-      onBlur: () => input.blur("securityCode"),
-      onChangeText: (text) => input.setText("securityCode", text),
-      onFocus: () => input.focus("securityCode"),
-      onSelectionChange: (event) =>
-        input.onSelectionChange("securityCode", event),
       secureTextEntry: true,
       selection:
         input.state.selectionSyncField === "securityCode"
           ? input.state.securityCodeSelection
           : undefined,
-      spellCheck: false,
       value: input.state.securityCodeDigits,
     }),
   );

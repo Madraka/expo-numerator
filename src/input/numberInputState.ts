@@ -962,6 +962,22 @@ function getModeFormatOptions(options: NumberInputOptions): NumberInputOptions {
   }
 }
 
+/** The public callback state, without hook-only fields. */
+export function toPublicNumberInputState(
+  input: NumberInputState,
+): NumberInputState {
+  return {
+    text: input.text,
+    value: input.value,
+    committedValue: input.committedValue,
+    selection: input.selection,
+    isValid: input.isValid,
+    isDirty: input.isDirty,
+    isFocused: input.isFocused,
+    error: input.error,
+  };
+}
+
 /** Numeric equality used by the input components to skip no-op callbacks. */
 export function numberInputValuesEqual(
   left: NumericValue | null,

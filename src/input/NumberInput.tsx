@@ -8,7 +8,10 @@ import type {
 } from "react";
 import type { TextInput, TextInputProps } from "react-native";
 
-import { numberInputValuesEqual } from "./numberInputState";
+import {
+  numberInputValuesEqual,
+  toPublicNumberInputState,
+} from "./numberInputState";
 import type { NumberInputOptions, NumberInputState } from "./numberInputTypes";
 import { useNumberInput } from "./useNumberInput";
 
@@ -105,7 +108,7 @@ export const NumberInput: ForwardRefExoticComponent<
       onValueChange,
     });
     const publicState = useMemo(
-      () => toNumberInputState(input),
+      () => toPublicNumberInputState(input),
       [
         input.committedValue,
         input.error,
@@ -175,17 +178,4 @@ function getTextInputComponent(): TextInputComponent {
   }
 
   return cachedTextInput;
-}
-
-function toNumberInputState(input: NumberInputState): NumberInputState {
-  return {
-    text: input.text,
-    value: input.value,
-    committedValue: input.committedValue,
-    selection: input.selection,
-    isValid: input.isValid,
-    isDirty: input.isDirty,
-    isFocused: input.isFocused,
-    error: input.error,
-  };
 }

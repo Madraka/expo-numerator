@@ -99,7 +99,8 @@ export function maskPaymentCardNumber(
   if (options.grouping === undefined) {
     // Group from the right so the visible digits stay one group for 14-, 15-
     // and 19-digit numbers ("••• •••• •••• 0005", not "•••• •••• •••0 005").
-    return groupFromEnd(masked, 4).join(" ");
+    const leading = masked.length % 4 || 4;
+    return groupPaymentCardDigits(masked, [leading, 4, 4, 4, 4]).join(" ");
   }
 
   return groupPaymentCardDigits(
@@ -197,17 +198,6 @@ function validateMaskCharacter(character: string): string {
   }
 
   return character;
-}
-
-function groupFromEnd(text: string, size: number): string[] {
-  const characters = Array.from(text);
-  const groups: string[] = [];
-
-  for (let end = characters.length; end > 0; end -= size) {
-    groups.unshift(characters.slice(Math.max(0, end - size), end).join(""));
-  }
-
-  return groups;
 }
 
 function groupPaymentCardDigits(
