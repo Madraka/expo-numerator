@@ -1,3 +1,4 @@
+import type { NumberingSystem } from "./digitMaps";
 import { generatedLocaleSymbols } from "./generatedLocaleSymbols";
 
 export type GroupingStrategy = {
@@ -44,6 +45,8 @@ export type LocaleSymbols = {
   readonly currencyPattern: CurrencyPattern;
   readonly grouping: GroupingStrategy;
   readonly compactPatterns?: CompactPatternSet;
+  /** CLDR default digits for the locale; "latn" when omitted. */
+  readonly numberingSystem?: NumberingSystem;
 };
 
 export type LocaleSymbolsRegistration = Omit<
@@ -106,6 +109,7 @@ function freezeLocaleSymbols(
     compactPatterns: symbols.compactPatterns
       ? freezeCompactPatternSet(symbols.compactPatterns)
       : undefined,
+    numberingSystem: symbols.numberingSystem,
   });
 }
 

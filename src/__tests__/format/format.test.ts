@@ -31,13 +31,31 @@ describe("formatNumber", () => {
     ["de-DE", "1.234.567,89"],
     ["fr-FR", `1\u202f234\u202f567,89`],
     ["ru-RU", `1\u00a0234\u00a0567,89`],
-    ["ar-EG", "1٬234٬567٫89"],
-    ["fa-IR", "1٬234٬567٫89"],
+    ["ar-EG", "١٬٢٣٤٬٥٦٧٫٨٩"],
+    ["fa-IR", "۱٬۲۳۴٬۵۶۷٫۸۹"],
     ["hi-IN", "12,34,567.89"],
     ["ja-JP", "1,234,567.89"],
     ["zh-CN", "1,234,567.89"],
   ])("formats CLDR-lite locale %s deterministically", (locale, expected) => {
     expect(formatNumber(decimal("1234567.89"), { locale })).toBe(expected);
+  });
+
+  it("uses the locale's native digits like Intl, with a Latin opt-out", () => {
+    for (const locale of ["ar-EG", "fa-IR"]) {
+      expect(formatNumber("1234.5", { locale })).toBe(
+        new Intl.NumberFormat(locale).format(1234.5),
+      );
+      expect(formatNumber("1234567", { locale, notation: "compact" })).toBe(
+        new Intl.NumberFormat(locale, { notation: "compact" }).format(1234567),
+      );
+    }
+
+    expect(
+      formatNumber("1234.5", { locale: "ar-EG", numberingSystem: "latn" }),
+    ).toBe("1٬234٫5");
+    expect(
+      formatNumber("1234.5", { locale: "en-US", numberingSystem: "arab" }),
+    ).toBe("١,٢٣٤.٥");
   });
 
   it("rounds and pads fraction digits without using JavaScript number conversion", () => {
@@ -373,7 +391,7 @@ describe("formatPercent", () => {
         locale: "ar-EG",
         maximumFractionDigits: 1,
       }),
-    ).toBe("12٫5٪؜");
+    ).toBe("١٢٫٥٪؜");
   });
 });
 

@@ -63,7 +63,7 @@ function renderGeneratedLocaleSymbols(locales) {
 }
 
 function renderLocaleEntry(locale, symbols) {
-  return `  ${JSON.stringify(locale)}: Object.freeze({\n    locale: ${JSON.stringify(locale)},\n    decimal: ${JSON.stringify(symbols.decimal)},\n    group: ${JSON.stringify(symbols.group)},\n    plusSign: ${JSON.stringify(symbols.plusSign)},\n    minusSign: ${JSON.stringify(symbols.minusSign)},\n    percentSign: ${JSON.stringify(symbols.percentSign)},\n    percentPattern: Object.freeze(${renderObject(symbols.percentPattern)}),\n    currencyPattern: Object.freeze(${renderObject(symbols.currencyPattern)}),\n    grouping: Object.freeze(${renderObject(symbols.grouping)}),\n    compactPatterns: Object.freeze(${renderCompactPatternSet(symbols.compactPatterns)}),\n  })`;
+  return `  ${JSON.stringify(locale)}: Object.freeze({\n    locale: ${JSON.stringify(locale)},\n    decimal: ${JSON.stringify(symbols.decimal)},\n    group: ${JSON.stringify(symbols.group)},\n    plusSign: ${JSON.stringify(symbols.plusSign)},\n    minusSign: ${JSON.stringify(symbols.minusSign)},\n    percentSign: ${JSON.stringify(symbols.percentSign)},\n    percentPattern: Object.freeze(${renderObject(symbols.percentPattern)}),\n    currencyPattern: Object.freeze(${renderObject(symbols.currencyPattern)}),\n    grouping: Object.freeze(${renderObject(symbols.grouping)}),\n    compactPatterns: Object.freeze(${renderCompactPatternSet(symbols.compactPatterns)}),\n${symbols.numberingSystem === "latn" ? "" : `    numberingSystem: ${JSON.stringify(symbols.numberingSystem)},\n`}  })`;
 }
 
 function renderObject(value) {
@@ -133,7 +133,21 @@ function getLocaleSymbols(locale) {
     currencyPattern: inferCurrencyPattern(currencyParts),
     grouping,
     compactPatterns: inferCompactPatterns(locale),
+    numberingSystem: new Intl.NumberFormat(locale).resolvedOptions()
+      .numberingSystem,
   };
+}
+
+// Native digits (Arabic-Indic, Extended Arabic-Indic, Devanagari) mapped to
+// ASCII so compact pattern detection also works for ar-EG and fa-IR.
+const NATIVE_DIGIT_PATTERN = /[\u0660-\u0669\u06f0-\u06f9\u0966-\u096f]/g;
+
+function toAsciiDigits(text) {
+  return text.replace(NATIVE_DIGIT_PATTERN, (digit) => {
+    const code = digit.charCodeAt(0);
+    const zero = code >= 0x0966 ? 0x0966 : code >= 0x06f0 ? 0x06f0 : 0x0660;
+    return String(code - zero);
+  });
 }
 
 function inferCompactPatterns(locale) {
@@ -207,7 +221,7 @@ function getCompactPattern(locale, compactDisplay, power, multiplier) {
   const numericDigits = parts
     .slice(firstNumericIndex, lastNumericIndex + 1)
     .filter((part) => part.type === "integer" || part.type === "fraction")
-    .map((part) => part.value)
+    .map((part) => toAsciiDigits(part.value))
     .join("");
 
   if (!/^[1-9]\d*$/.test(numericDigits)) {

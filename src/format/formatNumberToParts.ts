@@ -1,6 +1,7 @@
 import { formatNumber } from "./formatNumber";
 import type { NumberFormatOptions } from "./formatOptions";
 import type { DecimalInput } from "../core/value/types";
+import { toNumberingSystemDigits } from "../locale/digitMaps";
 import { getLocaleSymbols } from "../locale/resolveLocale";
 
 export type NumberFormatPartType =
@@ -25,12 +26,31 @@ export function formatNumberToParts(
   value: DecimalInput,
   options: NumberFormatOptions = {},
 ): NumberFormatPart[] {
-  const formatted = formatNumber(value, options);
+  // Split on ASCII digits, then render numeric parts in the requested digits.
+  const numberingSystem =
+    options.numberingSystem ??
+    getLocaleSymbols({ locale: options.locale }).numberingSystem ??
+    "latn";
+  const formatted = formatNumber(value, {
+    ...options,
+    numberingSystem: "latn",
+  });
   const [mantissa = "", exponent] = formatted.split("E");
   const parts = splitDecimalParts(mantissa, options);
+  const localize = (list: NumberFormatPart[]) =>
+    list.map((part) =>
+      part.type === "integer" ||
+      part.type === "fraction" ||
+      part.type === "exponentInteger"
+        ? {
+            ...part,
+            value: toNumberingSystemDigits(part.value, numberingSystem),
+          }
+        : part,
+    );
 
   if (exponent === undefined) {
-    return parts;
+    return localize(parts);
   }
 
   parts.push({ type: "exponentSeparator", value: "E" });
@@ -42,7 +62,7 @@ export function formatNumberToParts(
     parts.push({ type: "exponentInteger", value: exponent });
   }
 
-  return parts;
+  return localize(parts);
 }
 
 function splitDecimalParts(

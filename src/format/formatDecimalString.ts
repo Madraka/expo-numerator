@@ -3,6 +3,7 @@ import type { BaseFormatOptions } from "./formatOptions";
 import { normalizeDecimal } from "../core/decimal/normalizeDecimal";
 import { NumeratorError } from "../core/errors/NumeratorError";
 import type { DecimalInput } from "../core/value/types";
+import { toNumberingSystemDigits } from "../locale/digitMaps";
 import { getLocaleSymbols } from "../locale/resolveLocale";
 import { roundDecimal } from "../rounding/roundDecimal";
 
@@ -36,7 +37,10 @@ export function formatDecimalString(
       ? `${integer}${symbols.decimal}${visibleFraction}`
       : integer;
 
-  return `${getSignPrefix(rounded.sign, options.signDisplay, symbols)}${formattedMagnitude}`;
+  return `${getSignPrefix(rounded.sign, options.signDisplay, symbols)}${toNumberingSystemDigits(
+    formattedMagnitude,
+    options.numberingSystem ?? symbols.numberingSystem ?? "latn",
+  )}`;
 }
 
 function getTargetScale(

@@ -1,5 +1,18 @@
 export type NumberingSystem = "latn" | "arab" | "arabext" | "deva";
 
+/** Replaces ASCII digits with the digits of a numbering system. */
+export function toNumberingSystemDigits(
+  text: string,
+  numberingSystem: NumberingSystem,
+): string {
+  if (numberingSystem === "latn") {
+    return text;
+  }
+
+  const digits = digitMaps[numberingSystem];
+  return text.replace(/[0-9]/g, (digit) => digits[Number(digit)]!);
+}
+
 export const digitMaps: Record<NumberingSystem, readonly string[]> =
   Object.freeze({
     latn: Object.freeze(["0", "1", "2", "3", "4", "5", "6", "7", "8", "9"]),
