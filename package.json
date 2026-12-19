@@ -253,7 +253,7 @@
     "google-libphonenumber": "^3.2.48",
     "libphonenumber-js": "^1.13.17",
     "react-native": "0.88.1",
-    "typescript": "^6.0.3"
+    "typescript": "^7.0.2"
   },
   "peerDependencies": {
     "expo": ">=53.0.0",
