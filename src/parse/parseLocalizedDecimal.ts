@@ -126,7 +126,7 @@ function parseStrictDecimal(
 
   if (
     integerPart.includes(symbols.group) &&
-    !validateGrouping(`${sign}${magnitude}`, { symbols })
+    !validateGrouping(magnitude, { symbols })
   ) {
     throw new NumeratorError("INVALID_GROUPING", {
       value: original,

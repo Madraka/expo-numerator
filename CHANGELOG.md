@@ -4,11 +4,54 @@
 
 ### 🛠 Breaking changes
 
+Output changes that bring formatting in line with `Intl.NumberFormat`, found by
+the new Intl parity suite ([#42](https://github.com/Madraka/expo-numerator/issues/42)):
+
+- `maximumFractionDigits` only caps the fraction and no longer pads it:
+  `formatNumber("7", { maximumFractionDigits: 4 })` is `"7"`, not `"7.0000"`,
+  and scientific rollover prints `"1E3"`. Use `minimumFractionDigits` for a
+  fixed width. Without `maximumFractionDigits` the input scale is still kept.
+- A currency that touches the digits is separated by a no-break space unless
+  its touching character is a symbol (CLDR currency spacing): `"USD\u00a05.00"`,
+  `"AED\u00a01,234.50"`, `"5,00\u00a0EUR"`; `"$5.00"` and `"US$5.00"` are
+  unchanged.
+- `currencySign: "accounting"` uses parentheses only in locales whose CLDR
+  accounting pattern has them (en-US, fr-FR, nl-NL, ja-JP …); tr-TR, de-DE,
+  es-ES, ru-RU and others keep the minus sign (`"-7,00 $"`).
+- nl-NL money puts the sign after the currency (`"€ -7,00"`).
+- RTL locales emit CLDR's bidi mark before a displayed sign (`"\u061c-٧"` in
+  ar-EG, `"\u200e−۷"` in fa-IR); `formatNumberToParts` reports it as a
+  `literal` part. Parsing still accepts text with or without it, and input
+  components never put it into editable text.
+- Compact notation rounds values below 1 to two significant digits
+  (`"0.13"`, not `"0.1"`) and does not group four-digit results in locales
+  without a thousands pattern (de-DE `"1235"`).
+
 ### 🎉 New features
+
+- Locale symbols gain optional `signBidiMark`, `accountingParentheses` and
+  `currencySignPosition` fields; locales derived from `Intl` fill them in
+  automatically.
 
 ### 🐛 Bug fixes
 
+- Strict parsing no longer rejects a signed number whose first group has three
+  digits when the sign differs from the locale minus (fa-IR `"-۱۲۳٬۴۵۰"`), and
+  `validateGrouping` accepts ASCII and Unicode signs for every locale ([#42](https://github.com/Madraka/expo-numerator/issues/42)).
+
 ### 💡 Others
+
+- New hardening suites ([#42](https://github.com/Madraka/expo-numerator/issues/42)):
+  - format → parse round trips for every registered locale × currency ×
+    currency display (~10k money cases), plus sign display, accounting,
+    number and percent;
+  - a BigInt reference model for `roundDecimal`, `divideDecimal` and
+    `allocateMinorUnits` across all rounding modes;
+  - `Intl.NumberFormat` parity for number, percent and money formatting, with
+    the remaining gaps listed explicitly.
+- `npm audit fix` clears all critical and high dev-dependency advisories;
+  the remaining 5 moderate ones come only through `expo` and
+  `expo-module-scripts` ([#46](https://github.com/Madraka/expo-numerator/issues/46)).
 
 ## 0.2.0 - 2026-11-29
 

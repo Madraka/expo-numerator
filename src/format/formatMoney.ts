@@ -31,22 +31,32 @@ export function formatMoney(
     scale: maximumFractionDigits,
   }).sign;
   const symbols = getLocaleSymbols({ locale: options.locale });
-  const unsigned = applyCurrencyPattern(
-    formatted,
-    getCurrencyDisplay(meta, display),
-    symbols.currencyPattern,
-    display === "code" || display === "name",
-  );
+  const currency = getCurrencyDisplay(meta, display);
 
   if (
     sign === -1 &&
     options.currencySign === "accounting" &&
-    options.signDisplay !== "never"
+    options.signDisplay !== "never" &&
+    symbols.accountingParentheses !== false
   ) {
-    return `(${unsigned})`;
+    return `(${applyCurrencyPattern(formatted, currency, symbols.currencyPattern)})`;
   }
 
-  return `${getSignPrefix(sign, options.signDisplay, symbols)}${unsigned}`;
+  const signPrefix = getSignPrefix(sign, options.signDisplay, symbols);
+
+  // nl-NL: "€ -7,00". The sign sits between a prefix currency and the digits.
+  if (
+    symbols.currencySignPosition === "afterCurrency" &&
+    symbols.currencyPattern.prefix.includes("{currency}")
+  ) {
+    return applyCurrencyPattern(
+      `${signPrefix}${formatted}`,
+      currency,
+      symbols.currencyPattern,
+    );
+  }
+
+  return `${signPrefix}${applyCurrencyPattern(formatted, currency, symbols.currencyPattern)}`;
 }
 
 function getCurrencyDisplay(
@@ -68,20 +78,43 @@ function applyCurrencyPattern(
   formatted: string,
   currency: string,
   pattern: { readonly prefix: string; readonly suffix: string },
-  isWord: boolean,
 ): string {
   let prefix = pattern.prefix.replace(/\{currency\}/g, currency);
   let suffix = pattern.suffix.replace(/\{currency\}/g, currency);
 
-  // Codes and names need a space where a symbol would touch the digits:
-  // "USD 5.00" and "5,00 EUR", never "USD5.00".
-  if (isWord && prefix.length > 0 && !/\s$/.test(prefix)) {
-    prefix = `${prefix} `;
+  // CLDR currency spacing: a currency that touches the digits gets a no-break
+  // space unless its touching character is a symbol ("$5.00", "US$5.00",
+  // but "USD\u00a05.00", "AED\u00a05.00" and "5,00\u00a0EUR").
+  if (
+    pattern.prefix.endsWith("{currency}") &&
+    !isSymbolOrSpace(currency.slice(-1))
+  ) {
+    prefix = `${prefix}\u00a0`;
   }
 
-  if (isWord && suffix.length > 0 && !/^\s/.test(suffix)) {
-    suffix = ` ${suffix}`;
+  if (
+    pattern.suffix.startsWith("{currency}") &&
+    !isSymbolOrSpace(currency.slice(0, 1))
+  ) {
+    suffix = `\u00a0${suffix}`;
   }
 
   return `${prefix}${formatted}${suffix}`;
+}
+
+let symbolOrSpacePattern: RegExp | undefined;
+
+function createSymbolOrSpacePattern(): RegExp {
+  try {
+    return new RegExp("^[\\p{S}\\p{Z}\\s]$", "u");
+  } catch {
+    // Engines without Unicode property escapes: currency signs and common
+    // ASCII/Latin-1 symbols.
+    return /^[\s$+<=>^`|~\u00a2-\u00a9\u00ac\u00ae-\u00b1\u00b4\u00d7\u00f7\u20a0-\u20cf]$/;
+  }
+}
+
+function isSymbolOrSpace(character: string): boolean {
+  symbolOrSpacePattern ??= createSymbolOrSpacePattern();
+  return character.length === 0 || symbolOrSpacePattern.test(character);
 }

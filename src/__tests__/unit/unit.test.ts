@@ -384,11 +384,11 @@ describe("unit registry and measurement domain", () => {
 
   it("rolls best-fit units up when rounding reaches the next unit", () => {
     const cases: [string, string, string, string, string][] = [
-      ["999.996", "meter", "1.00", "kilometer", "1,0 km"],
-      ["999999", "byte", "1.00", "megabyte", "1,0 MB"],
-      ["59.999", "second", "1.00", "minute", "1,0 min"],
-      ["3599.99", "second", "1.00", "hour", "1,0 h"],
-      ["-999.996", "meter", "-1.00", "kilometer", "-1,0 km"],
+      ["999.996", "meter", "1.00", "kilometer", "1 km"],
+      ["999999", "byte", "1.00", "megabyte", "1 MB"],
+      ["59.999", "second", "1.00", "minute", "1 min"],
+      ["3599.99", "second", "1.00", "hour", "1 h"],
+      ["-999.996", "meter", "-1.00", "kilometer", "-1 km"],
     ];
 
     for (const [value, unitCode, expectedValue, expectedUnit] of cases) {

@@ -25,12 +25,16 @@ export function validateGrouping(
   return validateGroupedInteger(integerPart, symbols.grouping);
 }
 
-function stripSign(text: string, symbols: LocaleSymbols): string {
-  if (text.startsWith(symbols.plusSign) || text.startsWith(symbols.minusSign)) {
-    return text.slice(1);
-  }
+// ASCII and Unicode minus/plus variants are accepted alongside the locale's
+// own signs, matching what the parsers accept.
+const SIGN_TOKENS = ["-", "\u2212", "\u2010", "+"];
 
-  return text;
+function stripSign(text: string, symbols: LocaleSymbols): string {
+  const sign = [symbols.minusSign, symbols.plusSign, ...SIGN_TOKENS].find(
+    (candidate) => candidate.length > 0 && text.startsWith(candidate),
+  );
+
+  return sign === undefined ? text : text.slice(sign.length);
 }
 
 function validateGroupedInteger(

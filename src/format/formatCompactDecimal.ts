@@ -65,6 +65,8 @@ function formatBelowFirstThreshold(
     ...options,
     maximumFractionDigits: scale,
     trailingZeroDisplay: options.trailingZeroDisplay ?? "stripIfInteger",
+    // CLDR compact notation uses minimum grouping digits 2: "1235", "12.345".
+    useGrouping: options.useGrouping ?? "min2",
   });
 }
 
@@ -105,7 +107,10 @@ function getCompactScale(
     return options.maximumFractionDigits;
   }
 
-  const defaultScale = getIntegerDigitCount(scaledValue) <= 1 ? 1 : 0;
+  // Intl's compact default: two significant digits, never fewer integer
+  // digits ("1.2K", "12K", "0.13", "0.012").
+  const exponent = getMagnitudeExponent(normalizeDecimal(scaledValue).value);
+  const defaultScale = Math.max(0, 1 - exponent);
   return Math.max(options.minimumFractionDigits ?? 0, defaultScale);
 }
 
@@ -177,12 +182,4 @@ function getMagnitudeExponent(value: string): number {
   }
 
   return -(firstNonZeroFractionIndex + 1);
-}
-
-function getIntegerDigitCount(value: DecimalInput): number {
-  const normalized = normalizeDecimal(value);
-  const magnitude =
-    normalized.sign === -1 ? normalized.value.slice(1) : normalized.value;
-  const [integer = "0"] = magnitude.split(".");
-  return integer.length;
 }

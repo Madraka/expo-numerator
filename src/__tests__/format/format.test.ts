@@ -123,7 +123,7 @@ describe("formatNumber", () => {
         maximumFractionDigits: 1,
         notation: "scientific",
       }),
-    ).toBe("1.0E3");
+    ).toBe("1E3");
 
     expect(
       formatNumber(decimal("-999.95"), {
@@ -131,7 +131,7 @@ describe("formatNumber", () => {
         maximumFractionDigits: 1,
         notation: "scientific",
       }),
-    ).toBe("-1.0E3");
+    ).toBe("-1E3");
 
     expect(
       formatNumber(decimal("999500"), {
@@ -269,8 +269,6 @@ describe("formatNumber", () => {
       }),
     ).toEqual([
       { type: "integer", value: "1" },
-      { type: "decimal", value: "." },
-      { type: "fraction", value: "0" },
       { type: "exponentSeparator", value: "E" },
       { type: "exponentInteger", value: "3" },
     ]);
@@ -364,7 +362,7 @@ describe("formatMoney", () => {
         locale: "en-US",
         currencyDisplay: "code",
       }),
-    ).toBe("USD 1,234.56");
+    ).toBe("USD\u00a01,234.56");
 
     expect(
       formatMoney(money("-1234.56", "USD"), {

@@ -63,7 +63,7 @@ function renderGeneratedLocaleSymbols(locales) {
 }
 
 function renderLocaleEntry(locale, symbols) {
-  return `  ${JSON.stringify(locale)}: Object.freeze({\n    locale: ${JSON.stringify(locale)},\n    decimal: ${JSON.stringify(symbols.decimal)},\n    group: ${JSON.stringify(symbols.group)},\n    plusSign: ${JSON.stringify(symbols.plusSign)},\n    minusSign: ${JSON.stringify(symbols.minusSign)},\n    percentSign: ${JSON.stringify(symbols.percentSign)},\n    percentPattern: Object.freeze(${renderObject(symbols.percentPattern)}),\n    currencyPattern: Object.freeze(${renderObject(symbols.currencyPattern)}),\n    grouping: Object.freeze(${renderObject(symbols.grouping)}),\n    compactPatterns: Object.freeze(${renderCompactPatternSet(symbols.compactPatterns)}),\n${symbols.numberingSystem === "latn" ? "" : `    numberingSystem: ${JSON.stringify(symbols.numberingSystem)},\n`}${symbols.minimumGroupingDigits === 1 ? "" : `    minimumGroupingDigits: ${symbols.minimumGroupingDigits},\n`}  })`;
+  return `  ${JSON.stringify(locale)}: Object.freeze({\n    locale: ${JSON.stringify(locale)},\n    decimal: ${JSON.stringify(symbols.decimal)},\n    group: ${JSON.stringify(symbols.group)},\n    plusSign: ${JSON.stringify(symbols.plusSign)},\n    minusSign: ${JSON.stringify(symbols.minusSign)},\n    percentSign: ${JSON.stringify(symbols.percentSign)},\n    percentPattern: Object.freeze(${renderObject(symbols.percentPattern)}),\n    currencyPattern: Object.freeze(${renderObject(symbols.currencyPattern)}),\n    grouping: Object.freeze(${renderObject(symbols.grouping)}),\n    compactPatterns: Object.freeze(${renderCompactPatternSet(symbols.compactPatterns)}),\n${symbols.numberingSystem === "latn" ? "" : `    numberingSystem: ${JSON.stringify(symbols.numberingSystem)},\n`}${symbols.minimumGroupingDigits === 1 ? "" : `    minimumGroupingDigits: ${symbols.minimumGroupingDigits},\n`}${symbols.signBidiMark === "" ? "" : `    signBidiMark: ${JSON.stringify(symbols.signBidiMark)},\n`}${symbols.accountingParentheses ? "" : "    accountingParentheses: false,\n"}${symbols.currencySignPosition === "beforeCurrency" ? "" : `    currencySignPosition: ${JSON.stringify(symbols.currencySignPosition)},\n`}  })`;
 }
 
 function renderObject(value) {
@@ -128,6 +128,15 @@ function getLocaleSymbols(locale) {
     group: getPart(numberParts, "group", ","),
     plusSign: getPart(plusParts, "plusSign", "+"),
     minusSign: getPart(minusParts, "minusSign", "-"),
+    signBidiMark: getSignBidiMark(minusParts),
+    currencySignPosition: getCurrencySignPosition(locale),
+    accountingParentheses: new Intl.NumberFormat(locale, {
+      currency: "USD",
+      currencySign: "accounting",
+      style: "currency",
+    })
+      .formatToParts(-1)
+      .every((part) => part.type !== "minusSign"),
     percentSign: getPart(percentParts, "percentSign", "%"),
     percentPattern: inferPercentPattern(percentParts),
     currencyPattern: inferCurrencyPattern(currencyParts),
@@ -331,6 +340,33 @@ function inferGrouping(locale) {
     secondary: secondary === primary ? undefined : secondary,
     separator: group,
   };
+}
+
+// nl-NL writes "€ -7,00": the sign follows a prefix currency.
+function getCurrencySignPosition(locale) {
+  const types = new Intl.NumberFormat(locale, {
+    currency: "EUR",
+    style: "currency",
+  })
+    .formatToParts(-1)
+    .map((part) => part.type);
+  const currency = types.indexOf("currency");
+  const minus = types.indexOf("minusSign");
+
+  return currency >= 0 && minus > currency && currency < types.indexOf("integer")
+    ? "afterCurrency"
+    : "beforeCurrency";
+}
+
+// RTL locales put a bidi mark before the sign ("\u061c-" in ar-EG); Intl
+// reports it as the literal right before the minusSign part.
+function getSignBidiMark(parts) {
+  const index = parts.findIndex((part) => part.type === "minusSign");
+  const before = index > 0 ? parts[index - 1] : undefined;
+
+  return before?.type === "literal" && /^[\u061c\u200e\u200f]+$/.test(before.value)
+    ? before.value
+    : "";
 }
 
 function getPart(parts, type, fallback) {
