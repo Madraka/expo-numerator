@@ -1,0 +1,68 @@
+name: Bug report
+description: Wrong output, a crash, or behavior that contradicts the docs.
+labels: ["bug"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thanks for the report. Security problems go through the private
+        [advisory form](https://github.com/Madraka/expo-numerator/security/advisories/new), not here.
+  - type: input
+    id: version
+    attributes:
+      label: expo-numerator version
+      placeholder: "0.2.0"
+    validations:
+      required: true
+  - type: dropdown
+    id: area
+    attributes:
+      label: Area
+      options:
+        - decimal / rounding / arithmetic
+        - money / currency
+        - format
+        - parse
+        - locale
+        - unit
+        - phone
+        - IBAN
+        - payment card
+        - input components
+        - Expo integration / config plugin
+        - package / build / types
+    validations:
+      required: true
+  - type: textarea
+    id: repro
+    attributes:
+      label: Minimal reproduction
+      description: The call, its input and options. Plain TypeScript is best.
+      render: ts
+      placeholder: |
+        import { formatMoney, money } from "expo-numerator";
+
+        formatMoney(money("1234.5", "EUR"), { locale: "de-DE" });
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: Expected and actual result
+      placeholder: |
+        Expected: "1.234,50 €" (what Intl.NumberFormat / the docs say)
+        Actual:   "…"
+    validations:
+      required: true
+  - type: input
+    id: platform
+    attributes:
+      label: Platform and runtime
+      placeholder: "iOS 26 / Android 16 / web; Hermes; Expo SDK 58; React Native 0.88"
+    validations:
+      required: true
+  - type: textarea
+    id: context
+    attributes:
+      label: Anything else
+      description: Device locale, whether it happens in Expo Go or a dev build, logs.

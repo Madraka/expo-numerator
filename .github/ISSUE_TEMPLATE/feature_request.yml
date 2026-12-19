@@ -1,0 +1,22 @@
+name: Feature request
+description: A new locale, unit, currency, input behavior or API.
+labels: ["enhancement"]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: Problem
+      description: What are you trying to do, and what gets in the way today?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Proposed API or behavior
+      render: ts
+      description: A sketch of the call you would like to write, and its output.
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Alternatives and references
+      description: Workarounds you use now, and relevant CLDR, Intl or ISO references.

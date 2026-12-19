@@ -102,7 +102,7 @@ function linkPeer(appRoot, packageName) {
 }
 
 function pack(tempRoot) {
-  const output = execFileSync("npm", ["pack", "--silent"], {
+  const output = execFileSync("npm", ["pack", "--silent", "--ignore-scripts"], {
     cwd: repoRoot,
     encoding: "utf8",
   }).trim();

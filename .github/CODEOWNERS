@@ -1,0 +1,3 @@
+# Default owner for every file. Changes to release automation, the payment
+# card domain and generated data always need maintainer review.
+* @Madraka

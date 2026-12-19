@@ -176,5 +176,7 @@ Repo-local agent guidance lives in [AGENTS.md](./AGENTS.md), [CLAUDE.md](./CLAUD
 `.agent/`, and [skills/README.md](./skills/README.md). The skills tree is split
 into `skills/common`, `skills/consumer`, and `skills/maintainer`.
 
-See [docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for the full
+See [CONTRIBUTING.md](CONTRIBUTING.md) for setup, gates and pull request
+conventions, [SECURITY.md](SECURITY.md) for private vulnerability reports, and
+[docs/RELEASE_CHECKLIST.md](docs/RELEASE_CHECKLIST.md) for the full
 release-candidate gate.

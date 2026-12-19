@@ -6,12 +6,36 @@ tags:
 ---
 - launchApp:
     clearState: true
-- assertVisible:
-    id: expo-numerator-screen-overview
+# A fresh hosted emulator can show "Pixel Launcher isn't responding" over the
+# app, sometimes a few seconds after launch. Choose "Wait" whenever a system
+# ANR dialog is on screen and check again; nothing runs when it is absent
+# (iOS, healthy emulators).
+- retry:
+    maxRetries: 3
+    commands:
+      - runFlow:
+          when:
+            visible: ".*isn't responding.*"
+          commands:
+            - tapOn: "Wait"
+      - extendedWaitUntil:
+          visible:
+            id: expo-numerator-screen-overview
+          timeout: 10000
 - scrollUntilVisible:
     element:
       id: expo-numerator-page-payment-card
     direction: DOWN
+    # Small emulator screens (320x640) leave targets at the edge; center
+    # them and allow slow hosted emulators more time.
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
+- runFlow:
+    when:
+      visible: ".*isn't responding.*"
+    commands:
+      - tapOn: "Wait"
 - tapOn:
     id: expo-numerator-page-payment-card
 - assertVisible:
@@ -20,6 +44,9 @@ tags:
     element:
       id: expo-numerator-card-screen-protection
     direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - assertVisible: "Enabled for this route"
 - tapOn:
     id: expo-numerator-card-screen-protection
@@ -28,6 +55,9 @@ tags:
     element:
       id: expo-numerator-card-number-input
     direction: UP
+    # Not centered: the number field must stay near the top so the keyboard
+    # it opens does not cover the expiry and CVC fields tapped next.
+    timeout: 60000
 - tapOn:
     id: expo-numerator-card-number-input
 - inputText: "4242424242424242"
@@ -45,11 +75,18 @@ tags:
     element:
       id: expo-numerator-card-redacted-state
     direction: DOWN
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - assertVisible: ".*last4=4242.*number=complete.*expiry=complete.*cvc=complete.*"
 - scrollUntilVisible:
     element:
       id: expo-numerator-card-handoff
-    direction: DOWN
+    # The handoff button sits above the redacted state line on the page.
+    direction: UP
+    centerElement: true
+    visibilityPercentage: 50
+    timeout: 60000
 - tapOn:
     id: expo-numerator-card-handoff
 - assertVisible: ".*Provider handoff simulated for 16-digit PAN.*"

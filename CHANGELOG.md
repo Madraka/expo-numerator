@@ -49,6 +49,19 @@ the new Intl parity suite ([#42](https://github.com/Madraka/expo-numerator/issue
     `allocateMinorUnits` across all rounding modes;
   - `Intl.NumberFormat` parity for number, percent and money formatting, with
     the remaining gaps listed explicitly.
+- CI hygiene ([#43](https://github.com/Madraka/expo-numerator/issues/43)):
+  - every action is pinned to a commit SHA on its current major, and the
+    release gate rejects unpinned `uses:`;
+  - Dependabot covers npm (root and example) and GitHub Actions;
+  - the validation job runs on Node 22, 24 and 26, and `engines` declares
+    `node >=18`;
+  - `hardening` builds the package once instead of four times, and
+    `prepublishOnly` no longer builds twice;
+  - Maestro and Xcode versions are pinned, and the publish job no longer
+    writes an `.npmrc` token placeholder.
+- Repository health ([#44](https://github.com/Madraka/expo-numerator/issues/44)):
+  `SECURITY.md`, `CONTRIBUTING.md`, issue and pull request templates,
+  `CODEOWNERS` and a CodeQL workflow (JavaScript/TypeScript and Actions).
 - `npm audit fix` clears all critical and high dev-dependency advisories;
   the remaining 5 moderate ones come only through `expo` and
   `expo-module-scripts` ([#46](https://github.com/Madraka/expo-numerator/issues/46)).
